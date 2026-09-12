@@ -50,8 +50,14 @@ public class Formula
     /// </summary>
     private const string VariableRegExPattern = @"[a-zA-Z]+\d+";
 
+    /// <summary>
+    /// Stores the formula in canonical form.
+    /// </summary>
     private readonly string _canonicalFormula;
 
+    /// <summary>
+    /// Stores the distinct variables in canonical form.
+    /// </summary>
     private readonly HashSet<string> _variables = [];
 
     /// <summary>
