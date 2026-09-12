@@ -50,6 +50,10 @@ public class Formula
     /// </summary>
     private const string VariableRegExPattern = @"[a-zA-Z]+\d+";
 
+    private readonly string _canonicalFormula;
+
+    private readonly HashSet<string> _variables = [];
+
     /// <summary>
     ///   Initializes a new instance of the <see cref="Formula"/> class.
     ///   <para>
@@ -79,7 +83,68 @@ public class Formula
     /// <param name="formula"> The string representation of the formula to be created.</param>
     public Formula( string formula )
     {
-        // FIXME: implement your code here
+        if (formula == null) throw new FormulaFormatException("Formula is null");
+        List<string> tokens = GetTokens(formula);
+        if(tokens.Count == 0) throw new FormulaFormatException("Formula is empty");
+        List<string> canonicalTokens = [];
+        int openParentheses = 0;
+
+        bool expectingValue = true;
+
+        foreach (string token in tokens)
+        {
+            bool isNumber = double.TryParse(token, out double number);
+            bool isVariable = IsVar(token);
+            bool isOperator = token.Equals("+") || token.Equals("-") || token.Equals("*") || token.Equals("/");
+            bool isLeftParenthesis = token.Equals("(");
+            bool isRightParenthesis = token.Equals(")");
+
+            // Valid Token Rule
+            if (!isNumber && !isVariable && !isOperator && !isLeftParenthesis && !isRightParenthesis) throw new FormulaFormatException($"Invalid token: {token}.");
+            
+            // First Token Rule; Parenthesis/Operator Following Rule
+            if (expectingValue && !isNumber && !isVariable && !isLeftParenthesis) throw new  FormulaFormatException($"Value expected before: {token}.");
+            
+            // Extra Following Rule
+            if(!expectingValue && !isOperator && !isRightParenthesis) throw new FormulaFormatException($"Operator or right parenthesis expected before: {token}.");
+
+            if (isLeftParenthesis)
+            {
+                openParentheses++;
+            }
+            else if(isRightParenthesis)
+            {
+                openParentheses--;
+                
+                // Closing Parenthesis Rule
+                if(openParentheses < 0) throw new  FormulaFormatException("Right Parenthesis does not match any left parenthesis.");
+            }
+
+            if (isNumber)
+            {
+                canonicalTokens.Add(number.ToString());
+            }
+            else if (isVariable)
+            {
+                string canonicalVariable = token.ToUpperInvariant();
+                canonicalTokens.Add(canonicalVariable);
+                _variables.Add(canonicalVariable);
+            }
+            else
+            {
+                canonicalTokens.Add(token);
+            }
+
+            expectingValue = isOperator || isLeftParenthesis;
+        }
+        
+        // Balanced Parentheses Rule
+        if(openParentheses != 0) throw new  FormulaFormatException("Parentheses are not balanced.");
+
+        // Last Token Rule
+        if (expectingValue) throw new FormulaFormatException("Cannot end with operator or left parenthesis.");
+
+        _canonicalFormula = string.Concat(canonicalTokens);
     }
 
     /// <summary>
@@ -100,8 +165,7 @@ public class Formula
     /// <returns> the set of variables (string names) representing the variables referenced by the formula. </returns>
     public ISet<string> GetVariables( )
     {
-        // FIXME: implement your code here
-        return new HashSet<string>();
+        return new HashSet<string>(_variables);
     }
 
     /// <summary>
@@ -139,8 +203,7 @@ public class Formula
     /// </returns>
     public override string ToString( )
     {
-        // FIXME: add your code here.
-        return string.Empty;
+        return _canonicalFormula;
     }
 
     /// <summary>
