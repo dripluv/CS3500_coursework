@@ -4,11 +4,14 @@
 //     by Profs Joe, Danny, Jim, and Travis.  You should keep this attribution
 //     at the top of your code where you have your header comment, along
 //     with any other required information.
+//     Edited by Zhifang Xiao.
 //   </para>
 //   <para>
 //     You should remove/add/adjust comments in your file as appropriate
 //     to represent your work and any changes you make.
 //   </para>
+//   <date> 2026.09.11
+//   </date>
 // </summary>
 
 namespace Formula;

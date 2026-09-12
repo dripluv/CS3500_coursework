@@ -3,7 +3,7 @@
 // </copyright>
 // <authors> Zhifang Xiao
 // </authors>
-// <date> 2026.09.04
+// <date> 2026.09.011
 // </date>
 
 namespace FormulaTests;
@@ -291,5 +291,39 @@ public class FormulaSyntaxTests
     public void FormulaConstructor_VariableAfterClosingParenthesis_Invalid()
     {
         Assert.Throws<FormulaFormatException>(() => _ = new Formula("(1)a1"));
+    }
+    
+    // --- Tests for GetVariables ---
+
+    [TestMethod]
+    public void FormulaGetVariables_RepeatedMixedCaseVariables_ReturnsCanonicalDistinctSet()
+    {
+        Formula formula = new("x1+X1*y2-Z3");
+
+        ISet<string> variables = formula.GetVariables();
+
+        CollectionAssert.AreEquivalent(
+            new[] { "X1", "Y2", "Z3" },
+            variables.ToArray());
+    }
+
+    [TestMethod]
+    public void FormulaGetVariables_NoVariable_ReturnsEmptySet()
+    {
+        Formula formula = new("1+2*3");
+
+        ISet<string> variables = formula.GetVariables();
+
+        Assert.IsEmpty(variables);
+    }
+
+    // --- Tests for ToString ---
+
+    [TestMethod]
+    public void FormulaToString_SpacesCaseAndNumber_ReturnsCanonicalForm()
+    {
+        Formula formula = new(" x1 + 5.0000 * y2 ");
+
+        Assert.AreEqual("X1+5*Y2", formula.ToString());
     }
 }
