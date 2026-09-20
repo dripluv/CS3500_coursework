@@ -7,6 +7,9 @@
 // Version 1.3 - H. James de St. Germain Fall 2024
 
 // Edited by Zhifang Xiao
+// <date> 2026.09.19
+// </date>
+
 namespace DependencyGraph;
 
 /// <summary>
@@ -53,12 +56,11 @@ namespace DependencyGraph;
 /// </summary>
 public class DependencyGraph
 {
-    
     /// <summary>
     /// Maps each node to its dependents.
     /// </summary>
     private readonly Dictionary<string, HashSet<string>> _dependents;
-    
+
     /// <summary>
     /// Maps each node to its dependees.
     /// </summary>
@@ -68,7 +70,7 @@ public class DependencyGraph
     /// The size of the graph.
     /// </summary>
     private int _size;
-    
+
     /// <summary>
     ///   Initializes a new instance of the <see cref="DependencyGraph"/> class.
     ///   The initial DependencyGraph is empty.
@@ -95,7 +97,7 @@ public class DependencyGraph
     /// <returns> true if the node has dependents. </returns>
     public bool HasDependents(string nodeName)
     {
-        if(_dependents.ContainsKey(nodeName)) return _dependents[nodeName].Count > 0;
+        if (_dependents.ContainsKey(nodeName)) return _dependents[nodeName].Count > 0;
         return false;
     }
 
@@ -106,7 +108,7 @@ public class DependencyGraph
     /// <param name="nodeName">The name of the node.</param>
     public bool HasDependees(string nodeName)
     {
-        if(_dependees.ContainsKey(nodeName)) return _dependees[nodeName].Count > 0;
+        if (_dependees.ContainsKey(nodeName)) return _dependees[nodeName].Count > 0;
         return false;
     }
 
@@ -119,9 +121,8 @@ public class DependencyGraph
     /// <returns> The dependents of nodeName. </returns>
     public IEnumerable<string> GetDependents(string nodeName)
     {
-        if(_dependents.ContainsKey(nodeName)) return new HashSet<string>(_dependents[nodeName]);
+        if (_dependents.ContainsKey(nodeName)) return new HashSet<string>(_dependents[nodeName]);
         return new HashSet<string>();
-
     }
 
     /// <summary>
@@ -133,7 +134,7 @@ public class DependencyGraph
     /// <returns> The dependees of nodeName. </returns>
     public IEnumerable<string> GetDependees(string nodeName)
     {
-        if(_dependees.ContainsKey(nodeName)) return new HashSet<string>(_dependees[nodeName]);
+        if (_dependees.ContainsKey(nodeName)) return new HashSet<string>(_dependees[nodeName]);
         return new HashSet<string>();
     }
 
@@ -165,7 +166,6 @@ public class DependencyGraph
             nodeDependees.Add(dependee);
             _size++;
         }
-           
     }
 
     /// <summary>
@@ -184,11 +184,9 @@ public class DependencyGraph
             _size--;
 
             if (nodeDependents.Count == 0) _dependents.Remove(dependee);
-            
-            if(nodeDependees.Count == 0) _dependees.Remove(dependent);
-            
+
+            if (nodeDependees.Count == 0) _dependees.Remove(dependent);
         }
-        
     }
 
     /// <summary>
