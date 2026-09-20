@@ -6,6 +6,7 @@
 //   (Clarified names in solution/project structure)
 // Version 1.3 - H. James de St. Germain Fall 2024
 
+// Edited by Zhifang Xiao
 namespace DependencyGraph;
 
 /// <summary>
@@ -52,12 +53,31 @@ namespace DependencyGraph;
 /// </summary>
 public class DependencyGraph
 {
+    
+    /// <summary>
+    /// Maps each node to its dependents.
+    /// </summary>
+    private readonly Dictionary<string, HashSet<string>> _dependents;
+    
+    /// <summary>
+    /// Maps each node to its dependees.
+    /// </summary>
+    private readonly Dictionary<string, HashSet<string>> _dependees;
+
+    /// <summary>
+    /// The size of the graph.
+    /// </summary>
+    private int _size;
+    
     /// <summary>
     ///   Initializes a new instance of the <see cref="DependencyGraph"/> class.
     ///   The initial DependencyGraph is empty.
     /// </summary>
     public DependencyGraph()
     {
+        _dependents = new Dictionary<string, HashSet<string>>();
+        _dependees = new Dictionary<string, HashSet<string>>();
+        _size = 0;
     }
 
     /// <summary>
@@ -65,7 +85,7 @@ public class DependencyGraph
     /// </summary>
     public int Size
     {
-        get { return 0; }
+        get { return _size; }
     }
 
     /// <summary>
@@ -75,6 +95,7 @@ public class DependencyGraph
     /// <returns> true if the node has dependents. </returns>
     public bool HasDependents(string nodeName)
     {
+        if(_dependents.ContainsKey(nodeName)) return _dependents[nodeName].Count > 0;
         return false;
     }
 
@@ -85,6 +106,7 @@ public class DependencyGraph
     /// <param name="nodeName">The name of the node.</param>
     public bool HasDependees(string nodeName)
     {
+        if(_dependees.ContainsKey(nodeName)) return _dependees[nodeName].Count > 0;
         return false;
     }
 
@@ -97,7 +119,9 @@ public class DependencyGraph
     /// <returns> The dependents of nodeName. </returns>
     public IEnumerable<string> GetDependents(string nodeName)
     {
-        return new List<string>(); // Choose your own data structure
+        if(_dependents.ContainsKey(nodeName)) return new HashSet<string>(_dependents[nodeName]);
+        return new HashSet<string>();
+
     }
 
     /// <summary>
@@ -109,7 +133,8 @@ public class DependencyGraph
     /// <returns> The dependees of nodeName. </returns>
     public IEnumerable<string> GetDependees(string nodeName)
     {
-        return new List<string>(); // Choose your own data structure
+        if(_dependees.ContainsKey(nodeName)) return new HashSet<string>(_dependees[nodeName]);
+        return new HashSet<string>();
     }
 
     /// <summary>
@@ -123,6 +148,24 @@ public class DependencyGraph
     /// <param name="dependent"> the name of the node that cannot be evaluated until after dependee</param>
     public void AddDependency(string dependee, string dependent)
     {
+        if (!_dependents.TryGetValue(dependee, out var nodeDependents))
+        {
+            nodeDependents = new HashSet<string>();
+            _dependents[dependee] = nodeDependents;
+        }
+
+        if (!_dependees.TryGetValue(dependent, out var nodeDependees))
+        {
+            nodeDependees = new HashSet<string>();
+            _dependees[dependent] = nodeDependees;
+        }
+
+        if (nodeDependents.Add(dependent))
+        {
+            nodeDependees.Add(dependee);
+            _size++;
+        }
+           
     }
 
     /// <summary>
@@ -134,6 +177,18 @@ public class DependencyGraph
     /// <param name="dependent"> The name of the node that cannot be evaluated until after dependee</param>
     public void RemoveDependency(string dependee, string dependent)
     {
+        if (_dependents.TryGetValue(dependee, out var nodeDependents) && nodeDependents.Remove(dependent))
+        {
+            HashSet<string> nodeDependees = _dependees[dependent];
+            nodeDependees.Remove(dependee);
+            _size--;
+
+            if (nodeDependents.Count == 0) _dependents.Remove(dependee);
+            
+            if(nodeDependees.Count == 0) _dependees.Remove(dependent);
+            
+        }
+        
     }
 
     /// <summary>
@@ -144,6 +199,18 @@ public class DependencyGraph
     /// <param name="newDependents"> The new dependents for nodeName</param>
     public void ReplaceDependents(string nodeName, IEnumerable<string> newDependents)
     {
+        HashSet<string> oldDependents = new HashSet<string>(GetDependents(nodeName));
+        HashSet<string> replacementDependents = new HashSet<string>(newDependents);
+
+        foreach (string dependent in oldDependents)
+        {
+            RemoveDependency(nodeName, dependent);
+        }
+
+        foreach (string dependent in replacementDependents)
+        {
+            AddDependency(nodeName, dependent);
+        }
     }
 
     /// <summary>
@@ -156,5 +223,17 @@ public class DependencyGraph
     /// <param name="newDependees"> The new dependees for nodeName</param>
     public void ReplaceDependees(string nodeName, IEnumerable<string> newDependees)
     {
+        HashSet<string> oldDependees = new HashSet<string>(GetDependees(nodeName));
+        HashSet<string> replacementDependees = new HashSet<string>(newDependees);
+
+        foreach (string dependee in oldDependees)
+        {
+            RemoveDependency(dependee, nodeName);
+        }
+
+        foreach (string dependee in replacementDependees)
+        {
+            AddDependency(dependee, nodeName);
+        }
     }
 }
