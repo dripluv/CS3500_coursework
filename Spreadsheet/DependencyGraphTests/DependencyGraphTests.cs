@@ -16,8 +16,8 @@ using DependencyGraph;
 public class DependencyGraphTests
 {
     /// <summary>
-    ///   TODO:  Explain carefully what this code tests.
-    ///          Also, update in-line comments as appropriate.
+    ///   Stress tests the DependencyGraph class by building a large graph, repeatedly adding and removing dependencies.
+    ///   Comparing the result with expected result to make sure it's correct.
     /// </summary>
     [TestMethod]
     [Timeout(2000, CooperativeCancellation = true)] // 2 second run time limit
@@ -25,7 +25,7 @@ public class DependencyGraphTests
     {
         DependencyGraph dg = new();
 
-        // A bunch of strings to use
+        // Create node names.
         const int size = 200;
         string[] letters = new string[size];
         for (int i = 0; i < size; i++)
@@ -33,7 +33,7 @@ public class DependencyGraphTests
             letters[i] = string.Empty + ((char)('a' + i));
         }
 
-        // The correct answers
+        // Expected results.
         HashSet<string>[] dependents = new HashSet<string>[size];
         HashSet<string>[] dependees = new HashSet<string>[size];
         for (int i = 0; i < size; i++)
@@ -42,7 +42,7 @@ public class DependencyGraphTests
             dependees[i] = [];
         }
 
-        // Add a bunch of dependencies
+        // Add a large number of dependencies.
         for (int i = 0; i < size; i++)
         {
             for (int j = i + 1; j < size; j++)
@@ -53,7 +53,7 @@ public class DependencyGraphTests
             }
         }
 
-        // Remove a bunch of dependencies
+        // Remove some of the dependencies.
         for (int i = 0; i < size; i++)
         {
             for (int j = i + 4; j < size; j += 4)
@@ -64,7 +64,7 @@ public class DependencyGraphTests
             }
         }
 
-        // Add some back
+        // Add some dependencies again.
         for (int i = 0; i < size; i++)
         {
             for (int j = i + 1; j < size; j += 2)
@@ -75,7 +75,7 @@ public class DependencyGraphTests
             }
         }
 
-        // Remove some more
+        // Remove another part of the dependencies.
         for (int i = 0; i < size; i += 2)
         {
             for (int j = i + 3; j < size; j += 3)
@@ -86,7 +86,7 @@ public class DependencyGraphTests
             }
         }
 
-        // Make sure everything is right
+        // Compare the graph with expected results.
         for (int i = 0; i < size; i++)
         {
             Assert.IsTrue(dependents[i].SetEquals(new HashSet<string>(dg.GetDependents(letters[i]))));
@@ -172,7 +172,7 @@ public class DependencyGraphTests
     }
 
     [TestMethod]
-    public void AddDependency_SelfDependency_IsAllowed()
+    public void AddDependency_SelfDependency_Allowed()
     {
         DependencyGraph graph = new();
 
@@ -194,7 +194,7 @@ public class DependencyGraphTests
     }
 
     [TestMethod]
-    public void AddDependency_Cycle_IsAllowed()
+    public void AddDependency_Cycle_Allowed()
     {
         DependencyGraph graph = new();
 
@@ -399,7 +399,7 @@ public class DependencyGraphTests
     }
 
     [TestMethod]
-    public void ReplaceMethods_MissingNode_AddsNewRelationships()
+    public void ReplaceMethods_MissingNode_AddsNewRelations()
     {
         DependencyGraph graph = new();
 
