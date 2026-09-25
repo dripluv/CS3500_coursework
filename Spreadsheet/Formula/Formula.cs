@@ -14,6 +14,8 @@
 //   </date>
 // </summary>
 
+using System.Collections;
+
 namespace Formula;
 
 using System.Text.RegularExpressions;
@@ -291,8 +293,7 @@ public class Formula
 /// <returns> true if the two formulas are the same.</returns>
 public static bool operator ==( Formula f1, Formula f2 )
 {
-    // FIXME: Write this method
-	throw new NotImplementedException();
+    return f1.Equals(f2);
 }
 
 /// <summary>
@@ -305,8 +306,7 @@ public static bool operator ==( Formula f1, Formula f2 )
 /// <returns> true if the two formulas are not equal to each other.</returns>
 public static bool operator !=( Formula f1, Formula f2 )
 {
-    // FIXME: Write this method
-	throw new NotImplementedException();
+    return !f1.Equals(f2);
 }
 
 /// <summary>
@@ -328,8 +328,8 @@ public static bool operator !=( Formula f1, Formula f2 )
 /// </returns>
 public override bool Equals( object? obj )
 {
-    // FIXME: write this method
-    throw new NotImplementedException();
+    if (obj is not Formula other) return false;
+    return this.ToString() == other.ToString();
 }
 
 /// <summary>
@@ -361,9 +361,78 @@ public override bool Equals( object? obj )
 /// <returns> Either a double or a FormulaError, based on evaluating the formula.</returns>
 public object Evaluate( Lookup lookup )
 {
-       // FIXME: Implement the required algorithm here.
-	   throw new NotImplementedException();
+       Stack<double> values = new Stack<double>();
+       Stack<string> operators = new Stack<string>();
+       foreach (string t in GetTokens(this.ToString()))
+       {
+           double tVal;
+           if (!IsVar(t))
+           {
+               tVal = double.Parse(t);
+           }
+           else
+           {
+               tVal = lookup(t);
+           }
+           
+           if (operators.Peek() == "*")
+           {
+               double result = values.Pop() * tVal;
+               values.Push(result);
+           }
+           else if (operators.Peek() == "/")
+           {
+               double result = values.Pop() / tVal;
+               values.Push(result);
+           }
+           else
+           {
+               values.Push(tVal);
+           }
+
+           if (t == "+" || t == "-")
+           {
+               if (operators.Pop() == "+")
+               {
+                   double val1 = values.Pop();
+                   double val2 = values.Pop();
+                   double result = val1 + val2;
+                   values.Push(result);
+                   operators.Push(t);
+               }
+               else if (operators.Peek() == "-")
+               {
+                   double val1 = values.Pop();
+                   double val2 = values.Pop();
+                   double result = val1 - val2;
+                   values.Push(result);
+                   operators.Push(t);
+               }
+               else
+               {
+                   operators.Push(t);
+               }
+                   
+           }
+           if(t == "*" || t == "/")
+           {
+               operators.Push(t);
+           }
+
+           if (t == "(")
+           {
+               operators.Push(t);
+           }
+
+           if (t == ")")
+           {
+               
+           }
+           
+           
+       }
 }
+
 
 /// <summary>
 ///   <para>
