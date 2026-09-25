@@ -365,71 +365,186 @@ public object Evaluate( Lookup lookup )
        Stack<string> operators = new Stack<string>();
        foreach (string t in GetTokens(this.ToString()))
        {
-           double tVal;
-           if (!IsVar(t))
+           if (double.TryParse(t, out double value))
            {
-               tVal = double.Parse(t);
-           }
-           else
-           {
-               tVal = lookup(t);
-           }
-           
-           if (operators.Peek() == "*")
-           {
-               double result = values.Pop() * tVal;
-               values.Push(result);
-           }
-           else if (operators.Peek() == "/")
-           {
-               double result = values.Pop() / tVal;
-               values.Push(result);
-           }
-           else
-           {
-               values.Push(tVal);
-           }
-
-           if (t == "+" || t == "-")
-           {
-               if (operators.Pop() == "+")
+               if (operators.Count > 0)
                {
-                   double val1 = values.Pop();
-                   double val2 = values.Pop();
-                   double result = val1 + val2;
-                   values.Push(result);
-                   operators.Push(t);
+                   if (operators.Peek() == "*")
+                   {
+                       double result = values.Pop() * value;
+                       operators.Pop();
+                       values.Push(result);
+                   }
+                   else if (operators.Peek() == "/")
+                   {
+                       if (value == 0)
+                       {
+                           return new FormulaError("Can't divide by 0.");
+                       }
+                       double result = values.Pop() / value;
+                       operators.Pop();
+                       values.Push(result);
+                   }
+                   else
+                   {
+                       values.Push(value);
+                   }
                }
-               else if (operators.Peek() == "-")
+               else
                {
-                   double val1 = values.Pop();
-                   double val2 = values.Pop();
-                   double result = val1 - val2;
-                   values.Push(result);
-                   operators.Push(t);
+                   values.Push(value);
+               }
+           }
+           else if (IsVar(t))
+           {
+               double tVal;
+               try
+               {
+                   tVal = lookup(t);
+               }
+               catch (ArgumentException)
+               {
+                   return new FormulaError("Variable does not have value.");
+               }
+
+               if (operators.Count > 0)
+               {
+                   if (operators.Peek() == "*")
+                   {
+                       double result = values.Pop() * tVal;
+                       operators.Pop();
+                       values.Push(result);
+                   }
+                   else if (operators.Peek() == "/")
+                   {
+                       if (tVal == 0)
+                       {
+                           return new FormulaError("Can't divide by 0.");
+                       }
+                       double result = values.Pop() / tVal;
+                       operators.Pop();
+                       values.Push(result);
+                   }
+                   else
+                   {
+                       values.Push(tVal);
+                   }
+               }
+               else
+               {
+                   values.Push(tVal);
+               }
+           }
+           else if (t == "+" || t == "-")
+           {
+               if (operators.Count > 0)
+               {
+                   if (operators.Peek() == "+")
+                   {
+                       double val1 = values.Pop();
+                       double val2 = values.Pop();
+                       operators.Pop();
+                       double result = val2 + val1;
+                       values.Push(result);
+                       operators.Push(t);
+                   }
+                   else if (operators.Peek() == "-")
+                   {
+                       double val1 = values.Pop();
+                       double val2 = values.Pop();
+                       operators.Pop();
+                       double result = val2 - val1;
+                       values.Push(result);
+                       operators.Push(t);
+                   }
+                   else
+                   {
+                       operators.Push(t);
+                   }
                }
                else
                {
                    operators.Push(t);
                }
-                   
            }
-           if(t == "*" || t == "/")
+           else if(t == "*" || t == "/")
+           {
+               operators.Push(t);
+           }
+           
+           else if (t == "(")
            {
                operators.Push(t);
            }
 
-           if (t == "(")
+           else if (t == ")")
            {
-               operators.Push(t);
-           }
-
-           if (t == ")")
-           {
+               if (operators.Peek() == "+")
+               {
+                   double val1 = values.Pop();
+                   double val2 = values.Pop();
+                   operators.Pop();
+                   double result = val1 + val2;
+                   values.Push(result);
+               }
+               else if (operators.Peek() == "-")
+               {
+                   double val1 = values.Pop();
+                   double val2 = values.Pop();
+                   operators.Pop();
+                   double result = val2 - val1;
+                   values.Push(result);
+               }
                
+               operators.Pop();
+
+               if (operators.Count > 0)
+               {
+                   if (operators.Peek() == "*")
+                   {
+                       double val1 = values.Pop();
+                       double val2 = values.Pop();
+                       operators.Pop();
+                       double result = val1 * val2;
+                       values.Push(result);
+                   }
+                   else if (operators.Peek() == "/")
+                   {
+                       double val1 = values.Pop();
+                       double val2 = values.Pop();
+                       if (val1 == 0)
+                       {
+                           return new FormulaError("Can't divide by 0.");
+                       }
+
+                       operators.Pop();
+                       double result = val2 / val1;
+                       values.Push(result);
+                   }
+               }
            }
-           
-           
+       }
+
+       if (operators.Count == 0)
+       {
+           return values.Pop();
+       }
+       
+       if (operators.Peek() == "+")
+       {
+               double val1 = values.Pop();
+               double val2 = values.Pop();
+               operators.Pop();
+               double result = val1 + val2;
+               return result;
+       }
+       else
+       {
+               double val1 = values.Pop();
+               double val2 = values.Pop();
+               operators.Pop();
+               double result = val2 - val1;
+               return result;
        }
 }
 
