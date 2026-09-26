@@ -10,7 +10,9 @@
 //     You should remove/add/adjust comments in your file as appropriate
 //     to represent your work and any changes you make.
 //   </para>
-//   <date> 2026.09.11
+//   <author> Zhifang Xiao
+//   </author>
+//   <date> 2026.09.25
 //   </date>
 // </summary>
 
@@ -441,7 +443,8 @@ public class Formula
                 {
                     Calculate(values, operators);
                 }
-
+                
+                // Pop the remaining (.
                 operators.Pop();
 
                 if (operators.Count > 0)
@@ -494,8 +497,7 @@ public class Formula
             case "+": result = left + right; break;
             case "-": result = left - right; break;
             case "*": result = left * right; break;
-            case "/": result = left / right; break;
-            default: return new FormulaError("Undefined operator.");
+            default: result = left / right; break;
         }
 
         values.Push(result);
