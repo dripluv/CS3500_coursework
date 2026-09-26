@@ -92,11 +92,11 @@ public class Formula
     ///   </list>
     /// </summary>
     /// <param name="formula"> The string representation of the formula to be created.</param>
-    public Formula( string formula )
+    public Formula(string formula)
     {
         if (formula == null) throw new FormulaFormatException("Formula is null");
         List<string> tokens = GetTokens(formula);
-        if(tokens.Count == 0) throw new FormulaFormatException("Formula is empty");
+        if (tokens.Count == 0) throw new FormulaFormatException("Formula is empty");
         List<string> canonicalTokens = [];
         int openParentheses = 0;
 
@@ -111,24 +111,28 @@ public class Formula
             bool isRightParenthesis = token.Equals(")");
 
             // Valid Token Rule
-            if (!isNumber && !isVariable && !isOperator && !isLeftParenthesis && !isRightParenthesis) throw new FormulaFormatException($"Invalid token: {token}.");
-            
+            if (!isNumber && !isVariable && !isOperator && !isLeftParenthesis && !isRightParenthesis)
+                throw new FormulaFormatException($"Invalid token: {token}.");
+
             // First Token Rule; Parenthesis/Operator Following Rule
-            if (expectingValue && !isNumber && !isVariable && !isLeftParenthesis) throw new  FormulaFormatException($"Value expected before: {token}.");
-            
+            if (expectingValue && !isNumber && !isVariable && !isLeftParenthesis)
+                throw new FormulaFormatException($"Value expected before: {token}.");
+
             // Extra Following Rule
-            if(!expectingValue && !isOperator && !isRightParenthesis) throw new FormulaFormatException($"Operator or right parenthesis expected before: {token}.");
+            if (!expectingValue && !isOperator && !isRightParenthesis)
+                throw new FormulaFormatException($"Operator or right parenthesis expected before: {token}.");
 
             if (isLeftParenthesis)
             {
                 openParentheses++;
             }
-            else if(isRightParenthesis)
+            else if (isRightParenthesis)
             {
                 openParentheses--;
-                
+
                 // Closing Parenthesis Rule
-                if(openParentheses < 0) throw new  FormulaFormatException("Right Parenthesis does not match any left parenthesis.");
+                if (openParentheses < 0)
+                    throw new FormulaFormatException("Right Parenthesis does not match any left parenthesis.");
             }
 
             if (isNumber)
@@ -148,9 +152,9 @@ public class Formula
 
             expectingValue = isOperator || isLeftParenthesis;
         }
-        
+
         // Balanced Parentheses Rule
-        if(openParentheses != 0) throw new  FormulaFormatException("Parentheses are not balanced.");
+        if (openParentheses != 0) throw new FormulaFormatException("Parentheses are not balanced.");
 
         // Last Token Rule
         if (expectingValue) throw new FormulaFormatException("Cannot end with operator or left parenthesis.");
@@ -165,8 +169,8 @@ public class Formula
     ///   <remarks>
     ///     Important: no variable may appear more than once in the returned set, even
     ///     if it is used more than once in the Formula.
-	///     Variables should be returned in canonical form, having all letters converted
-	///     to uppercase.
+    ///     Variables should be returned in canonical form, having all letters converted
+    ///     to uppercase.
     ///   </remarks>
     ///   <list type="bullet">
     ///     <item>new("x1+y1*z1").GetVariables() should return a set containing "X1", "Y1", and "Z1".</item>
@@ -174,7 +178,7 @@ public class Formula
     ///   </list>
     /// </summary>
     /// <returns> the set of variables (string names) representing the variables referenced by the formula. </returns>
-    public ISet<string> GetVariables( )
+    public ISet<string> GetVariables()
     {
         return new HashSet<string>(_variables);
     }
@@ -212,7 +216,7 @@ public class Formula
     ///   A canonical version (string) of the formula. All "equal" formulas
     ///   should have the same value here.
     /// </returns>
-    public override string ToString( )
+    public override string ToString()
     {
         return _canonicalFormula;
     }
@@ -223,11 +227,11 @@ public class Formula
     /// </summary>
     /// <param name="token"> A token that may be a variable. </param>
     /// <returns> true if the string matches the requirements, e.g., A1 or a1. </returns>
-    private static bool IsVar( string token )
+    private static bool IsVar(string token)
     {
         // notice the use of ^ and $ to denote that the entire string being matched is just the variable
         string standaloneVarPattern = $"^{VariableRegExPattern}$";
-        return Regex.IsMatch( token, standaloneVarPattern );
+        return Regex.IsMatch(token, standaloneVarPattern);
     }
 
     /// <summary>
@@ -251,7 +255,7 @@ public class Formula
     /// </summary>
     /// <param name="formula"> A string representing an infix formula such as 1*B1/3.0. </param>
     /// <returns> The ordered list of tokens in the formula. </returns>
-    private static List<string> GetTokens( string formula )
+    private static List<string> GetTokens(string formula)
     {
         List<string> results = [];
 
@@ -263,18 +267,18 @@ public class Formula
 
         // Overall pattern
         string pattern = string.Format(
-                                        "({0}) | ({1}) | ({2}) | ({3}) | ({4}) | ({5})",
-                                        lpPattern,
-                                        rpPattern,
-                                        opPattern,
-                                        VariableRegExPattern,
-                                        doublePattern,
-                                        spacePattern);
+            "({0}) | ({1}) | ({2}) | ({3}) | ({4}) | ({5})",
+            lpPattern,
+            rpPattern,
+            opPattern,
+            VariableRegExPattern,
+            doublePattern,
+            spacePattern);
 
         // Enumerate matching tokens that don't consist solely of white space.
-        foreach ( string s in Regex.Split( formula, pattern, RegexOptions.IgnorePatternWhitespace ) )
+        foreach (string s in Regex.Split(formula, pattern, RegexOptions.IgnorePatternWhitespace))
         {
-            if ( !Regex.IsMatch( s, @"^\s*$", RegexOptions.Singleline ) )
+            if (!Regex.IsMatch(s, @"^\s*$", RegexOptions.Singleline))
             {
                 results.Add(s);
             }
@@ -282,289 +286,285 @@ public class Formula
 
         return results;
     }
-    
+
     /// <summary>
-///   <para>
-///     Reports whether f1 == f2, using the notion of equality from the <see cref="Equals"/> method.
-///   </para>
-/// </summary>
-/// <param name="f1"> The first of two formula objects. </param>
-/// <param name="f2"> The second of two formula objects. </param>
-/// <returns> true if the two formulas are the same.</returns>
-public static bool operator ==( Formula f1, Formula f2 )
-{
-    return f1.Equals(f2);
+    ///   <para>
+    ///     Reports whether f1 == f2, using the notion of equality from the <see cref="Equals"/> method.
+    ///   </para>
+    /// </summary>
+    /// <param name="f1"> The first of two formula objects. </param>
+    /// <param name="f2"> The second of two formula objects. </param>
+    /// <returns> true if the two formulas are the same.</returns>
+    public static bool operator ==(Formula f1, Formula f2)
+    {
+        return f1.Equals(f2);
+    }
+
+    /// <summary>
+    ///   <para>
+    ///     Reports whether f1 != f2, using the notion of equality from the <see cref="Equals"/> method.
+    ///   </para>
+    /// </summary>
+    /// <param name="f1"> The first of two formula objects. </param>
+    /// <param name="f2"> The second of two formula objects. </param>
+    /// <returns> true if the two formulas are not equal to each other.</returns>
+    public static bool operator !=(Formula f1, Formula f2)
+    {
+        return !f1.Equals(f2);
+    }
+
+    /// <summary>
+    ///   <para>
+    ///     Determines if two formula objects represent the same formula.
+    ///   </para>
+    ///   <para>
+    ///     By definition, if the parameter is null or does not reference
+    ///     a Formula Object then return false.
+    ///   </para>
+    ///   <para>
+    ///     Two Formulas are considered equal if their canonical string representations
+    ///     (as defined by ToString) are equal.
+    ///   </para>
+    /// </summary>
+    /// <param name="obj"> The other object.</param>
+    /// <returns>
+    ///   True if the two objects represent the same formula.
+    /// </returns>
+    public override bool Equals(object? obj)
+    {
+        if (obj is not Formula other) return false;
+        return this.ToString() == other.ToString();
+    }
+
+    /// <summary>
+    ///   <para>
+    ///     Evaluates this Formula, using the lookup delegate to determine the values of
+    ///     variables.
+    ///   </para>
+    ///   <remarks>
+    ///     When the lookup method is called, it will always be passed a normalized (capitalized)
+    ///     variable name.  The lookup method will throw an ArgumentException if there is
+    ///     not a definition for that variable token.
+    ///   </remarks>
+    ///   <para>
+    ///     If no undefined variables or divisions by zero are encountered when evaluating
+    ///     this Formula, the numeric value of the formula is returned.  Otherwise, a
+    ///     FormulaError is returned (with a meaningful explanation as the Reason property).
+    ///   </para>
+    ///   <para>
+    ///     This method should never throw an exception.
+    ///   </para>
+    /// </summary>
+    /// <param name="lookup">
+    ///   <para>
+    ///     Given a variable symbol as its parameter, lookup returns the variable's value
+    ///     (if it has one) or throws an ArgumentException (otherwise).  This method will expect
+    ///     variable names to be normalized.
+    ///   </para>
+    /// </param>
+    /// <returns> Either a double or a FormulaError, based on evaluating the formula.</returns>
+    public object Evaluate(Lookup lookup)
+    {
+        Stack<double> values = new Stack<double>();
+        Stack<string> operators = new Stack<string>();
+
+        foreach (string t in GetTokens(this.ToString()))
+        {
+            bool isNumber = double.TryParse(t, out double tVal);
+            bool isVariable = IsVar(t);
+
+            // Condition: t is number or variable
+            if (isNumber || isVariable)
+            {
+                // Condition: t is variable
+                if (isVariable)
+                {
+                    try
+                    {
+                        tVal = lookup(t);
+                    }
+                    catch (ArgumentException)
+                    {
+                        return new FormulaError($"Unknown variable: {t}");
+                    }
+                }
+
+                values.Push(tVal);
+
+                if (operators.Count > 0)
+                {
+                    if (operators.Peek() == "*")
+                    {
+                        EvaluateMultiply(values, operators);
+                    }
+                    else if (operators.Peek() == "/")
+                    {
+                        if(EvaluateDivide(values, operators) is FormulaError error) return error;
+                    }
+                }
+            }
+            // Condition: t is + or -
+            else if (t == "+" || t == "-")
+            {
+                if (operators.Count > 0)
+                {
+                    if (operators.Peek() == "+")
+                    {
+                        EvaluateAdd(values, operators);
+                    }
+                    else if (operators.Peek() == "-")
+                    {
+                        EvaluateSubtract(values, operators);
+                    }
+                }
+
+                operators.Push(t);
+            }
+            // Condition: t is * or /
+            else if (t == "*" || t == "/")
+            {
+                operators.Push(t);
+            }
+            // Condition: t is (
+            else if (t == "(")
+            {
+                operators.Push(t);
+            }
+            // Condition: t is )
+            else if (t == ")")
+            {
+                if (operators.Peek() == "+")
+                {
+                    EvaluateAdd(values, operators);
+                }
+                else if (operators.Peek() == "-")
+                {
+                    EvaluateSubtract(values, operators);
+                }
+
+                operators.Pop();
+
+                if (operators.Count > 0)
+                {
+                    if (operators.Peek() == "*")
+                    {
+                        EvaluateMultiply(values, operators);
+                    }
+                    else if (operators.Peek() == "/")
+                    {
+                        if(EvaluateDivide(values, operators) is FormulaError error) return error;
+                    }
+                }
+            }
+        }
+
+        // Stack is empty.
+        if (operators.Count == 0)
+        {
+            return values.Pop();
+        }
+
+        // Stack is not empty.
+        if (operators.Peek() == "+")
+        {
+            double val1 = values.Pop();
+            double val2 = values.Pop();
+            operators.Pop();
+            double result = val1 + val2;
+            return result;
+        }
+        else
+        {
+            double val1 = values.Pop();
+            double val2 = values.Pop();
+            operators.Pop();
+            double result = val2 - val1;
+            return result;
+        }
+    }
+
+    /// <summary>
+    /// Perform add on two stacks, by popping the values stack twice and operators stack once,
+    /// add the two values and push the result back to the values stack.
+    /// </summary>
+    /// <param name="values"></param>
+    /// <param name="operators"></param>
+    private void EvaluateAdd(Stack<double> values, Stack<string> operators)
+    {
+        double val1 = values.Pop();
+        double val2 = values.Pop();
+        operators.Pop();
+        double result = val2 + val1;
+        values.Push(result);
+    }
+
+    /// <summary>
+    /// Perform subtract on two stacks, by popping the values stack twice and operators stack once,
+    /// subtract the two values in order and push the result back to the values stack.
+    /// </summary>
+    /// <param name="values"></param>
+    /// <param name="operators"></param>
+    private void EvaluateSubtract(Stack<double> values, Stack<string> operators)
+    {
+        double val1 = values.Pop();
+        double val2 = values.Pop();
+        operators.Pop();
+        double result = val2 - val1;
+        values.Push(result);
+    }
+
+    /// <summary>
+    /// Perform multiply on two stacks, by popping the values stack twice and operators stack once,
+    /// multiply the two values and push the result back to the values stack.
+    /// </summary>
+    /// <param name="values"></param>
+    /// <param name="operators"></param>
+    private void EvaluateMultiply(Stack<double> values, Stack<string> operators)
+    {
+        double val1 = values.Pop();
+        double val2 = values.Pop();
+        operators.Pop();
+        double result = val1 * val2;
+        values.Push(result);
+    }
+
+    /// <summary>
+    /// Perform divide on two stacks, by popping the values stack twice and operators stack once,
+    /// divide the two values and push the result back to the values stack.
+    /// Return FormulaError if divided by 0.
+    /// </summary>
+    /// <param name="values"></param>
+    /// <param name="operators"></param>
+    private FormulaError? EvaluateDivide(Stack<double> values, Stack<string> operators)
+    {
+        double val1 = values.Pop();
+        double val2 = values.Pop();
+        if (val1 == 0)
+        {
+            return new FormulaError("Can't divide by 0.");
+        }
+
+        operators.Pop();
+        double result = val2 / val1;
+        values.Push(result);
+        return null;
+    }
+
+
+    /// <summary>
+    ///   <para>
+    ///     Returns a hash code for this Formula.  If f1.Equals(f2), then it must be the
+    ///     case that f1.GetHashCode() == f2.GetHashCode().  Ideally, the probability that two
+    ///     randomly-generated unequal Formulas have the same hash code should be miniscule.
+    ///   </para>
+    /// </summary>
+    /// <returns> The hashcode for the object. </returns>
+    public override int GetHashCode()
+    {
+        // FIXME: Implement the required algorithm here.
+        throw new NotImplementedException();
+    }
 }
-
-/// <summary>
-///   <para>
-///     Reports whether f1 != f2, using the notion of equality from the <see cref="Equals"/> method.
-///   </para>
-/// </summary>
-/// <param name="f1"> The first of two formula objects. </param>
-/// <param name="f2"> The second of two formula objects. </param>
-/// <returns> true if the two formulas are not equal to each other.</returns>
-public static bool operator !=( Formula f1, Formula f2 )
-{
-    return !f1.Equals(f2);
-}
-
-/// <summary>
-///   <para>
-///     Determines if two formula objects represent the same formula.
-///   </para>
-///   <para>
-///     By definition, if the parameter is null or does not reference
-///     a Formula Object then return false.
-///   </para>
-///   <para>
-///     Two Formulas are considered equal if their canonical string representations
-///     (as defined by ToString) are equal.
-///   </para>
-/// </summary>
-/// <param name="obj"> The other object.</param>
-/// <returns>
-///   True if the two objects represent the same formula.
-/// </returns>
-public override bool Equals( object? obj )
-{
-    if (obj is not Formula other) return false;
-    return this.ToString() == other.ToString();
-}
-
-/// <summary>
-///   <para>
-///     Evaluates this Formula, using the lookup delegate to determine the values of
-///     variables.
-///   </para>
-///   <remarks>
-///     When the lookup method is called, it will always be passed a normalized (capitalized)
-///     variable name.  The lookup method will throw an ArgumentException if there is
-///     not a definition for that variable token.
-///   </remarks>
-///   <para>
-///     If no undefined variables or divisions by zero are encountered when evaluating
-///     this Formula, the numeric value of the formula is returned.  Otherwise, a
-///     FormulaError is returned (with a meaningful explanation as the Reason property).
-///   </para>
-///   <para>
-///     This method should never throw an exception.
-///   </para>
-/// </summary>
-/// <param name="lookup">
-///   <para>
-///     Given a variable symbol as its parameter, lookup returns the variable's value
-///     (if it has one) or throws an ArgumentException (otherwise).  This method will expect
-///     variable names to be normalized.
-///   </para>
-/// </param>
-/// <returns> Either a double or a FormulaError, based on evaluating the formula.</returns>
-public object Evaluate( Lookup lookup )
-{
-       Stack<double> values = new Stack<double>();
-       Stack<string> operators = new Stack<string>();
-       foreach (string t in GetTokens(this.ToString()))
-       {
-           if (double.TryParse(t, out double value))
-           {
-               if (operators.Count > 0)
-               {
-                   if (operators.Peek() == "*")
-                   {
-                       double result = values.Pop() * value;
-                       operators.Pop();
-                       values.Push(result);
-                   }
-                   else if (operators.Peek() == "/")
-                   {
-                       if (value == 0)
-                       {
-                           return new FormulaError("Can't divide by 0.");
-                       }
-                       double result = values.Pop() / value;
-                       operators.Pop();
-                       values.Push(result);
-                   }
-                   else
-                   {
-                       values.Push(value);
-                   }
-               }
-               else
-               {
-                   values.Push(value);
-               }
-           }
-           else if (IsVar(t))
-           {
-               double tVal;
-               try
-               {
-                   tVal = lookup(t);
-               }
-               catch (ArgumentException)
-               {
-                   return new FormulaError("Variable does not have value.");
-               }
-
-               if (operators.Count > 0)
-               {
-                   if (operators.Peek() == "*")
-                   {
-                       double result = values.Pop() * tVal;
-                       operators.Pop();
-                       values.Push(result);
-                   }
-                   else if (operators.Peek() == "/")
-                   {
-                       if (tVal == 0)
-                       {
-                           return new FormulaError("Can't divide by 0.");
-                       }
-                       double result = values.Pop() / tVal;
-                       operators.Pop();
-                       values.Push(result);
-                   }
-                   else
-                   {
-                       values.Push(tVal);
-                   }
-               }
-               else
-               {
-                   values.Push(tVal);
-               }
-           }
-           else if (t == "+" || t == "-")
-           {
-               if (operators.Count > 0)
-               {
-                   if (operators.Peek() == "+")
-                   {
-                       double val1 = values.Pop();
-                       double val2 = values.Pop();
-                       operators.Pop();
-                       double result = val2 + val1;
-                       values.Push(result);
-                       operators.Push(t);
-                   }
-                   else if (operators.Peek() == "-")
-                   {
-                       double val1 = values.Pop();
-                       double val2 = values.Pop();
-                       operators.Pop();
-                       double result = val2 - val1;
-                       values.Push(result);
-                       operators.Push(t);
-                   }
-                   else
-                   {
-                       operators.Push(t);
-                   }
-               }
-               else
-               {
-                   operators.Push(t);
-               }
-           }
-           else if(t == "*" || t == "/")
-           {
-               operators.Push(t);
-           }
-           
-           else if (t == "(")
-           {
-               operators.Push(t);
-           }
-
-           else if (t == ")")
-           {
-               if (operators.Peek() == "+")
-               {
-                   double val1 = values.Pop();
-                   double val2 = values.Pop();
-                   operators.Pop();
-                   double result = val1 + val2;
-                   values.Push(result);
-               }
-               else if (operators.Peek() == "-")
-               {
-                   double val1 = values.Pop();
-                   double val2 = values.Pop();
-                   operators.Pop();
-                   double result = val2 - val1;
-                   values.Push(result);
-               }
-               
-               operators.Pop();
-
-               if (operators.Count > 0)
-               {
-                   if (operators.Peek() == "*")
-                   {
-                       double val1 = values.Pop();
-                       double val2 = values.Pop();
-                       operators.Pop();
-                       double result = val1 * val2;
-                       values.Push(result);
-                   }
-                   else if (operators.Peek() == "/")
-                   {
-                       double val1 = values.Pop();
-                       double val2 = values.Pop();
-                       if (val1 == 0)
-                       {
-                           return new FormulaError("Can't divide by 0.");
-                       }
-
-                       operators.Pop();
-                       double result = val2 / val1;
-                       values.Push(result);
-                   }
-               }
-           }
-       }
-
-       if (operators.Count == 0)
-       {
-           return values.Pop();
-       }
-       
-       if (operators.Peek() == "+")
-       {
-               double val1 = values.Pop();
-               double val2 = values.Pop();
-               operators.Pop();
-               double result = val1 + val2;
-               return result;
-       }
-       else
-       {
-               double val1 = values.Pop();
-               double val2 = values.Pop();
-               operators.Pop();
-               double result = val2 - val1;
-               return result;
-       }
-}
-
-
-/// <summary>
-///   <para>
-///     Returns a hash code for this Formula.  If f1.Equals(f2), then it must be the
-///     case that f1.GetHashCode() == f2.GetHashCode().  Ideally, the probability that two
-///     randomly-generated unequal Formulas have the same hash code should be miniscule.
-///   </para>
-/// </summary>
-/// <returns> The hashcode for the object. </returns>
-public override int GetHashCode( )
-{
-    // FIXME: Implement the required algorithm here.
-	throw new NotImplementedException();
-}
-
-}
-
 
 /// <summary>
 ///   Used to report syntax errors in the argument to the Formula constructor.
@@ -578,8 +578,8 @@ public class FormulaFormatException : Exception
     ///   </para>
     /// </summary>
     /// <param name="message"> A developer defined message describing why the exception occured.</param>
-    public FormulaFormatException( string message )
-        : base( message )
+    public FormulaFormatException(string message)
+        : base(message)
     {
         // All this does is call the base constructor. No extra code needed.
     }
@@ -597,7 +597,7 @@ public class FormulaError
     ///   </para>
     /// </summary>
     /// <param name="message"> Contains a message for why the error occurred.</param>
-    public FormulaError( string message )
+    public FormulaError(string message)
     {
         Reason = message;
     }
@@ -620,4 +620,4 @@ public class FormulaError
 ///   The name of the variable (e.g., "A1") to lookup.
 /// </param>
 /// <returns> The value of the given variable (if one exists). </returns>
-public delegate double Lookup( string variableName );
+public delegate double Lookup(string variableName);
