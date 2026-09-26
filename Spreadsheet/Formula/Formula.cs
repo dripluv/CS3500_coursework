@@ -395,11 +395,11 @@ public class Formula
                 {
                     if (operators.Peek() == "*")
                     {
-                        EvaluateMultiply(values, operators);
+                        Calculate(values, operators);
                     }
                     else if (operators.Peek() == "/")
                     {
-                        if(EvaluateDivide(values, operators) is FormulaError error) return error;
+                        if (Calculate(values, operators) is FormulaError error) return error;
                     }
                 }
             }
@@ -410,11 +410,11 @@ public class Formula
                 {
                     if (operators.Peek() == "+")
                     {
-                        EvaluateAdd(values, operators);
+                        Calculate(values, operators);
                     }
                     else if (operators.Peek() == "-")
                     {
-                        EvaluateSubtract(values, operators);
+                        Calculate(values, operators);
                     }
                 }
 
@@ -435,11 +435,11 @@ public class Formula
             {
                 if (operators.Peek() == "+")
                 {
-                    EvaluateAdd(values, operators);
+                    Calculate(values, operators);
                 }
                 else if (operators.Peek() == "-")
                 {
-                    EvaluateSubtract(values, operators);
+                    Calculate(values, operators);
                 }
 
                 operators.Pop();
@@ -448,11 +448,11 @@ public class Formula
                 {
                     if (operators.Peek() == "*")
                     {
-                        EvaluateMultiply(values, operators);
+                        Calculate(values, operators);
                     }
                     else if (operators.Peek() == "/")
                     {
-                        if(EvaluateDivide(values, operators) is FormulaError error) return error;
+                        if (Calculate(values, operators) is FormulaError error) return error;
                     }
                 }
             }
@@ -465,87 +465,39 @@ public class Formula
         }
 
         // Stack is not empty.
-        if (operators.Peek() == "+")
+        Calculate(values, operators);
+        return values.Pop();
+    }
+
+    /// <summary>
+    /// Calculates based on the top operator.
+    /// Pops the values stack twice and operators stack once.
+    /// Applies the operator to the two values and pushes the result back to the values stack.
+    /// </summary>
+    /// <param name="values">
+    /// The values stack.</param>
+    /// <param name="operators">
+    /// The operators stack.</param>
+    /// <returns>
+    /// Null if success, FormulaError if divided by 0.</returns>
+    private FormulaError? Calculate(Stack<double> values, Stack<string> operators)
+    {
+        double right = values.Pop();
+        double left = values.Pop();
+        string op = operators.Pop();
+
+        if (op == "/" && right == 0) return new FormulaError("Can't divide by 0.");
+
+        double result;
+        switch (op)
         {
-            double val1 = values.Pop();
-            double val2 = values.Pop();
-            operators.Pop();
-            double result = val1 + val2;
-            return result;
-        }
-        else
-        {
-            double val1 = values.Pop();
-            double val2 = values.Pop();
-            operators.Pop();
-            double result = val2 - val1;
-            return result;
-        }
-    }
-
-    /// <summary>
-    /// Perform add on two stacks, by popping the values stack twice and operators stack once,
-    /// add the two values and push the result back to the values stack.
-    /// </summary>
-    /// <param name="values"></param>
-    /// <param name="operators"></param>
-    private void EvaluateAdd(Stack<double> values, Stack<string> operators)
-    {
-        double val1 = values.Pop();
-        double val2 = values.Pop();
-        operators.Pop();
-        double result = val2 + val1;
-        values.Push(result);
-    }
-
-    /// <summary>
-    /// Perform subtract on two stacks, by popping the values stack twice and operators stack once,
-    /// subtract the two values in order and push the result back to the values stack.
-    /// </summary>
-    /// <param name="values"></param>
-    /// <param name="operators"></param>
-    private void EvaluateSubtract(Stack<double> values, Stack<string> operators)
-    {
-        double val1 = values.Pop();
-        double val2 = values.Pop();
-        operators.Pop();
-        double result = val2 - val1;
-        values.Push(result);
-    }
-
-    /// <summary>
-    /// Perform multiply on two stacks, by popping the values stack twice and operators stack once,
-    /// multiply the two values and push the result back to the values stack.
-    /// </summary>
-    /// <param name="values"></param>
-    /// <param name="operators"></param>
-    private void EvaluateMultiply(Stack<double> values, Stack<string> operators)
-    {
-        double val1 = values.Pop();
-        double val2 = values.Pop();
-        operators.Pop();
-        double result = val1 * val2;
-        values.Push(result);
-    }
-
-    /// <summary>
-    /// Perform divide on two stacks, by popping the values stack twice and operators stack once,
-    /// divide the two values and push the result back to the values stack.
-    /// Return FormulaError if divided by 0.
-    /// </summary>
-    /// <param name="values"></param>
-    /// <param name="operators"></param>
-    private FormulaError? EvaluateDivide(Stack<double> values, Stack<string> operators)
-    {
-        double val1 = values.Pop();
-        double val2 = values.Pop();
-        if (val1 == 0)
-        {
-            return new FormulaError("Can't divide by 0.");
+            case "+": result = left + right; break;
+            case "-": result = left - right; break;
+            case "*": result = left * right; break;
+            case "/": result = left / right; break;
+            default: return new FormulaError("Undefined operator.");
         }
 
-        operators.Pop();
-        double result = val2 / val1;
         values.Push(result);
         return null;
     }
@@ -561,8 +513,7 @@ public class Formula
     /// <returns> The hashcode for the object. </returns>
     public override int GetHashCode()
     {
-        // FIXME: Implement the required algorithm here.
-        throw new NotImplementedException();
+        return _canonicalFormula.GetHashCode();
     }
 }
 
