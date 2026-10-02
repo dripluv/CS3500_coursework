@@ -410,11 +410,7 @@ public class Formula
             {
                 if (operators.Count > 0)
                 {
-                    if (operators.Peek() == "+")
-                    {
-                        Calculate(values, operators);
-                    }
-                    else if (operators.Peek() == "-")
+                    if (operators.Peek() == "+" || operators.Peek() == "-")
                     {
                         Calculate(values, operators);
                     }
@@ -435,11 +431,7 @@ public class Formula
             // Condition: t is )
             else if (t == ")")
             {
-                if (operators.Peek() == "+")
-                {
-                    Calculate(values, operators);
-                }
-                else if (operators.Peek() == "-")
+                if (operators.Peek() == "+" || operators.Peek() == "-")
                 {
                     Calculate(values, operators);
                 }
@@ -461,14 +453,13 @@ public class Formula
             }
         }
 
-        // Stack is empty.
-        if (operators.Count == 0)
+        // Stack is not empty.
+        if (operators.Count > 0)
         {
-            return values.Pop();
+            Calculate(values, operators);
         }
 
-        // Stack is not empty.
-        Calculate(values, operators);
+        // Stack is empty.
         return values.Pop();
     }
 
