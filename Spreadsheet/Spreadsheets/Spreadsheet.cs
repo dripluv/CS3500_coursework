@@ -7,6 +7,11 @@
 //     - Updated return types
 //     - Updated documentation
 
+// Edited by Zhifang Xiao
+// Date: 2026.10.02
+
+using System.Text.RegularExpressions;
+
 namespace Spreadsheets;
 
 using Formula;
@@ -88,6 +93,47 @@ public class InvalidNameException : Exception
 /// </summary>
 public class Spreadsheet
 {
+
+    /// <summary>
+    /// Maps normalized names to non-empty cells.
+    /// </summary>
+    private readonly Dictionary<string, Cell> _cells = new();
+
+    /// <summary>
+    /// Tracks dependencies for cells in the spreadsheet.
+    /// </summary>
+    private readonly DependencyGraph _dependencyGraph = new();
+
+    /// <summary>
+    /// Represents one non-empty cell by storing its contents.
+    /// </summary>
+    private class Cell
+    {
+        /// <summary>
+        /// Gets the string, double, or Formula contents.
+        /// </summary>
+        public object Content { get; }
+
+        /// <summary>
+        /// Creates a cell with non-empty contents(string, double or formula).
+        /// </summary>
+        /// <param name="content">The contents to store.</param>
+        /// <exception cref="ArgumentException">
+        /// Throw if content is invalid.
+        /// </exception>
+        public Cell(object content)
+        {
+            if ((content is string s && s != "") || content is double || content is Formula)
+            {
+                this.Content = content;
+            }
+            else
+            {
+                throw new ArgumentException("Invalid cell content");
+            }
+        }
+    }
+    
     /// <summary>
     ///   Provides a copy of the normalized names of all the cells in the spreadsheet
     ///   that contain information (i.e., non-empty cells).
@@ -97,7 +143,25 @@ public class Spreadsheet
     /// </returns>
     public ISet<string> GetNamesOfAllNonemptyCells()
     {
-        throw new NotImplementedException();
+        return new HashSet<string>(_cells.Keys);
+    }
+
+    /// <summary>
+    /// Validates a cell name and returns its uppercase form.
+    /// </summary>
+    /// <param name="name">The name to normalize.</param>
+    /// <returns>The normalized cell name.</returns>
+    /// <exception cref="InvalidNameException">
+    /// Throw if the name is invalid.
+    /// </exception>
+    private static string NormalizeName(string name)
+    {
+        if (name is null || !Regex.IsMatch(name, @"\A[A-Za-z]+[0-9]+\z"))
+        {
+            throw new InvalidNameException();
+        }
+
+        return name.ToUpperInvariant();
     }
 
     /// <summary>
@@ -115,7 +179,14 @@ public class Spreadsheet
     /// </returns>
     public object GetCellContents(string name)
     {
-        throw new NotImplementedException();
+        string cellName = NormalizeName(name);
+        
+        if (_cells.TryGetValue(cellName, out var cell))
+        {
+            return cell.Content;
+        }
+        
+        return "";
     }
 
     /// <summary>
@@ -147,7 +218,12 @@ public class Spreadsheet
     /// </returns>
     public IList<string> SetCellContents(string name, double number)
     {
-        throw new NotImplementedException();
+        string cellName = NormalizeName(name);
+        
+        _dependencyGraph.ReplaceDependees(cellName, Array.Empty<string>());
+        _cells[cellName] = new Cell(number);
+
+        return new List<string>(GetCellsToRecalculate(cellName));
     }
 
     /// <summary>
@@ -164,7 +240,20 @@ public class Spreadsheet
     /// </returns>
     public IList<string> SetCellContents(string name, string text)
     {
-        throw new NotImplementedException();
+        string cellName = NormalizeName(name);
+        
+        _dependencyGraph.ReplaceDependees(cellName, Array.Empty<string>());
+
+        if (text == "")
+        {
+            _cells.Remove(cellName);
+        }
+        else
+        {
+            _cells[cellName] = new Cell(text);
+        }
+
+        return new List<string>(GetCellsToRecalculate(cellName));
     }
 
     /// <summary>
@@ -187,7 +276,28 @@ public class Spreadsheet
     /// </returns>
     public IList<string> SetCellContents(string name, Formula formula)
     {
-        throw new NotImplementedException();
+        string cellName = NormalizeName(name);
+        Cell newCell = new(formula);
+
+        List<string> oldDependees = new(_dependencyGraph.GetDependees(cellName));
+        
+        _dependencyGraph.ReplaceDependees(cellName, formula.GetVariables());
+
+        List<string> cellsToRecalculate;
+        
+        try
+        {
+            cellsToRecalculate = new List<string>(GetCellsToRecalculate(cellName));
+        }
+        // If circular dependency, restore the changes.
+        catch(CircularException)
+        {
+            _dependencyGraph.ReplaceDependees(cellName, oldDependees);
+            throw;
+        }
+        _cells[cellName] = newCell;
+
+        return cellsToRecalculate;
     }
 
     /// <summary>
@@ -211,7 +321,7 @@ public class Spreadsheet
     /// </returns>
     private IEnumerable<string> GetDirectDependents(string name)
     {
-        throw new NotImplementedException();
+        return _dependencyGraph.GetDependents(NormalizeName(name));
     }
 
     /// <summary>
@@ -273,25 +383,33 @@ public class Spreadsheet
     }
 
     /// <summary>
-    ///   A helper for the GetCellsToRecalculate method.
-    ///   FIXME: You should fully comment what is going on below using XML tags as appropriate,
-    ///   as well as inline comments in the code.
+    /// Checks the changed cell's dependents using DFS. Adds the cell to the front of the recalculation list.
     /// </summary>
+    /// <param name="start"> The cell to start from.</param>
+    /// <param name="name">The cell to check.</param>
+    /// <param name="visited">Cells that have been reached.</param>
+    /// <param name="changed">Cells to recalculate.</param>
+    /// <exception cref="CircularException">
+    /// Throw if reach the starting cell again, indicating a circular dependency.</exception>
     private void Visit(string start, string name, ISet<string> visited, LinkedList<string> changed)
     {
         visited.Add(name);
+        // Checks each of this cell's dependents.
         foreach (string n in GetDirectDependents(name))
         {
+            // Returning to the starting cell indicating circular dependency.
             if (n.Equals(start))
             {
                 throw new CircularException();
             }
+            // If not visited, keep searching on this path.
             else if (!visited.Contains(n))
             {
                 Visit(start, n, visited, changed);
             }
         }
 
+        // Add this cell in front so it is recalculated before its dependents.
         changed.AddFirst(name);
     }
 }
