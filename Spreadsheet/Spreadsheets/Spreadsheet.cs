@@ -563,7 +563,7 @@ public class Spreadsheet
               File.WriteAllText(filename, json);
               Changed = false;
           }
-          catch (Exception e)
+          catch (Exception)
           {
               throw new SpreadsheetReadWriteException($"Could not save Spreadsheet to {filename}");
           }
