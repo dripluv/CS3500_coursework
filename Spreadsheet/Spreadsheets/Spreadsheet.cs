@@ -513,9 +513,9 @@ public class Spreadsheet
 
             Changed = false;
         }
-        catch (Exception e)
+        catch (Exception)
         {
-            throw new SpreadsheetReadWriteException($"Could not load spreadsheet from {filename}: {e.Message}");
+            throw new SpreadsheetReadWriteException($"Could not load spreadsheet from {filename}");
         }
     }
 
