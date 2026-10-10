@@ -701,5 +701,4 @@ public class Spreadsheet
         Changed = true;
         return affected;
     }
-
 }
