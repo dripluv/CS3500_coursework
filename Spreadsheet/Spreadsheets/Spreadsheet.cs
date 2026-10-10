@@ -8,7 +8,7 @@
 //     - Updated documentation
 
 // Edited by Zhifang Xiao
-// Date: 2026.10.02
+// Date: 2026.10.09
 
 using System.Text.RegularExpressions;
 using System.Text.Json;
@@ -119,6 +119,11 @@ public class Spreadsheet
     /// Maps normalized names to non-empty cells.
     /// </summary>
     private readonly Dictionary<string, Cell> _cells = new();
+    
+    /// <summary>
+    /// Stores each cell's current value using normalized name.
+    /// </summary>
+    private readonly Dictionary<string, object> _values = new();
 
     /// <summary>
     /// Tracks dependencies for cells in the spreadsheet.
@@ -433,6 +438,13 @@ public class Spreadsheet
         // Add this cell in front so it is recalculated before its dependents.
         changed.AddFirst(name);
     }
+
+    /// <summary>
+    /// Creates an empty spreadsheet.
+    /// </summary>
+    public Spreadsheet()
+    {
+    }
     
      /// <summary>
     ///   <para>
@@ -449,7 +461,8 @@ public class Spreadsheet
     /// </exception>
     public object this[string name]
     {
-      get { throw new NotImplementedException(); }
+      get
+      {return GetCellValue(name);}
     }
 
 
@@ -472,7 +485,38 @@ public class Spreadsheet
     /// <param name="filename">The path to the file containing the spreadsheet to load</param>
     public Spreadsheet(string filename)
     {
-      throw new NotImplementedException();
+        try
+        {
+            string json = File.ReadAllText(filename);
+            JsonDocument document = JsonDocument.Parse(json);
+
+            // Check that the file has required spreadsheet structure.
+            JsonElement root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+                throw new FormatException("The spreadsheet must be a JSON object.");
+
+            JsonElement cells = root.GetProperty("Cells");
+            if (cells.ValueKind != JsonValueKind.Object) throw new FormatException("Cells must be a JSON object.");
+
+            //Restore each cell to rebuild values and dependencies.
+            foreach (JsonProperty cell in cells.EnumerateObject())
+            {
+                if (cell.Value.ValueKind != JsonValueKind.Object)
+                    throw new FormatException($"Cell {cell.Name} must be an object.");
+
+                JsonElement stringForm = cell.Value.GetProperty("StringForm");
+                if (stringForm.ValueKind != JsonValueKind.String)
+                    throw new FormatException($"Cell {cell.Name} needs a string StringForm.");
+
+                SetContentsOfCell(cell.Name, stringForm.GetString()!);
+            }
+
+            Changed = false;
+        }
+        catch (Exception e)
+        {
+            throw new SpreadsheetReadWriteException($"Could not load spreadsheet from {filename}: {e.Message}");
+        }
     }
 
 
@@ -487,7 +531,42 @@ public class Spreadsheet
     /// </exception>
     public void Save( string filename )
 	  {
-		  throw new NotImplementedException();
+          try
+          {
+              Dictionary<string, Dictionary<string, string>> fileCells = new();
+
+              // Convert each cell contents to the Stringform.
+              foreach (var pair in _cells)
+              {
+                  string stringForm;
+
+                  if (pair.Value.Content is Formula formula)
+                  {
+                      stringForm = "=" + formula.ToString();
+                  }
+                  else if (pair.Value.Content is double number)
+                  {
+                      stringForm = number.ToString();
+                  }
+                  else
+                  {
+                      stringForm = (string)pair.Value.Content;
+                  }
+
+                  fileCells[pair.Key] = new Dictionary<string, string> { ["StringForm"] = stringForm };
+              }
+              
+              Dictionary<string, object> spreadsheetFile = new();
+              spreadsheetFile["Cells"] = fileCells;
+              string json = JsonSerializer.Serialize(spreadsheetFile);
+              
+              File.WriteAllText(filename, json);
+              Changed = false;
+          }
+          catch (Exception e)
+          {
+              throw new SpreadsheetReadWriteException($"Could not save Spreadsheet to {filename}");
+          }
 	  }
 
     /// <summary>
@@ -504,9 +583,14 @@ public class Spreadsheet
     ///   If the provided name is invalid, throws an InvalidNameException.
     /// </exception>
     public object GetCellValue( string name )
-	  {
-		  throw new NotImplementedException();
-	  }
+    {
+        string cellName = NormalizeName(name);
+        if (_values.TryGetValue(cellName, out var value))
+        {
+            return value;
+        }
+        return "";
+    }
 
     /// <summary>
     ///   <para>
@@ -571,8 +655,51 @@ public class Spreadsheet
     ///     If a formula would result in a circular dependency, throws CircularException.
     /// </exception>
     public IList<string> SetContentsOfCell( string name, string content )
-	  {
-		  throw new NotImplementedException();
-	  }
+    {
+        string cellName = NormalizeName(name);
+
+        IList<string> affected;
+
+        if (double.TryParse(content, out double number))
+        {
+            affected = SetCellContents(cellName, number);
+        }
+        else if(content.StartsWith("="))
+        {
+            Formula formula = new(content.Substring(1));
+            affected = SetCellContents(cellName, formula);
+        }
+        else
+        {
+            affected = SetCellContents(cellName, content);
+        }
+
+        // Recalculate the changed cells and its dependency order.
+        foreach (string affectedName in affected)
+        {
+            if (!_cells.TryGetValue(affectedName, out var cell))
+            {
+                _values.Remove(affectedName);
+            }
+            else if (cell.Content is Formula storedFormula)
+            {
+                _values[affectedName] = storedFormula.Evaluate(variable =>
+                {
+                    if (_values.TryGetValue(variable, out var value) && value is double numericValue)
+                    {
+                        return numericValue;
+                    }
+                    throw new ArgumentException();
+                });
+            }
+            else
+            {
+                _values[affectedName] = cell.Content;
+            }
+        }
+        
+        Changed = true;
+        return affected;
+    }
 
 }
