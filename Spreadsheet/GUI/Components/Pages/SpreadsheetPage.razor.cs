@@ -1,0 +1,229 @@
+﻿// <copyright file="SpreadsheetPage.razor.cs" company="UofU-CS3500">
+// Copyright (c) 2024 UofU-CS3500. All rights reserved.
+// </copyright>
+
+using System.Diagnostics;
+using Microsoft.AspNetCore.Components.Forms;
+using Microsoft.JSInterop;
+
+using SpreadsheetModel = Spreadsheets.Spreadsheet;
+using Formula;
+using Spreadsheets;
+using Microsoft.VisualBasic.CompilerServices;
+
+namespace GUI.Components.Pages;
+
+/// <summary>
+/// TODO: Fill in
+/// </summary>
+public partial class SpreadsheetPage
+{
+    /// <summary>
+    /// Based on your computer, you could shrink/grow this value based on performance.
+    /// </summary>
+    private const int Rows = 50;
+
+    /// <summary>
+    /// Number of columns, which will be labeled A-Z.
+    /// </summary>
+    private const int Cols = 26;
+
+    /// <summary>
+    /// Provides an easy way to convert from an index to a letter (0 -> A)
+    /// </summary>
+    private char[] Alphabet { get; } = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".ToCharArray();
+
+
+    /// <summary>
+    ///   Gets or sets the name of the file to be saved
+    /// </summary>
+    private string FileSaveName { get; set; } = "Spreadsheet.sprd";
+
+
+    /// <summary>
+    ///   <para> Gets or sets the data for all the cells in the spreadsheet GUI. </para>
+    ///   <remarks>Backing Store for HTML</remarks>
+    /// </summary>
+    private string[,] CellsBackingStore { get; set; } = new string[Rows, Cols];
+    
+    /// <summary>
+    /// Creates an empty spreadsheet when the application starts.
+    /// </summary>
+    private SpreadsheetModel Sheet { get; } = new();
+    
+    /// <summary>
+    /// Row index of the selected cell. Starting at 0.
+    /// </summary>
+    private int SelectedRow { get; set; } = 0;
+
+    /// <summary>
+    /// Column index of the selected cell. Starting at 0.
+    /// </summary>
+    private int SelectedCol { get; set; } = 0;
+    
+    /// <summary>
+    /// Cell name of the selected cell.
+    /// </summary>
+    private string SelectedCell
+    {
+        get
+        {
+            return $"{Alphabet[SelectedCol]}{SelectedRow + 1}";
+        }
+    }
+
+    /// <summary>
+    /// Value of the selected cell.
+    /// </summary>
+    private string SelectedCellValue
+    {
+        get
+        {
+            object val = Sheet.GetCellValue(SelectedCell);
+
+            if (val is FormulaError error) return error.Reason;
+
+            return val.ToString() ?? "";
+        }
+    }
+
+    /// <summary>
+    /// The user input of the cell.
+    /// </summary>
+    private string CellInput { get; set; } = "";
+    
+    /// <summary>
+    /// The error message displayed if any error occurs.
+    /// </summary>
+    private string ErrorMessage { get; set; } = "";
+
+
+    /// <summary>
+    /// Handler for when a cell is clicked
+    /// </summary>
+    /// <param name="row">The row component of the cell's coordinates</param>
+    /// <param name="col">The column component of the cell's coordinates</param>
+    private void CellClicked( int row, int col )
+    {
+        SelectedRow = row;
+        SelectedCol = col;
+        
+        CellInput = GetSelectedCellContents();
+    }
+    
+    /// <summary>
+    /// Determines if the cell is the selected one.
+    /// </summary>
+    /// <param name="row"> The row index of the cell.</param>
+    /// <param name="col"> The column index of the cell. </param>
+    /// <returns> The CSS class used to highlight the selected cell if the coordinates are correct,
+    /// otherwise an empty string.
+    /// </returns>
+    private string GetCellClass(int row, int col)
+    {
+        if (row == SelectedRow && col == SelectedCol)
+        {
+            return "selected-cell";
+        }
+
+        return "";
+    }
+
+    /// <summary>
+    /// Gets the selected cell's contents.
+    /// </summary>
+    /// <returns> The selected cell contents.
+    /// </returns>
+    private string GetSelectedCellContents()
+    {
+        object content = Sheet.GetCellContents(SelectedCell);
+        
+        if(content is Formula.Formula formula) return "=" + formula.ToString();
+        return content.ToString() ?? "";
+    }
+
+    /// <summary>
+    /// Updates the display of the spreadsheet when the selected cell is edited.
+    /// Restore any changes if any error occurs.
+    /// </summary>
+    private void UpdateCell()
+    {
+        try
+        {
+            IList<string> affectedCells = Sheet.SetContentsOfCell(SelectedCell, CellInput);
+
+            foreach (string cell in affectedCells)
+            {
+                int column = Array.IndexOf(Alphabet, cell[0]);
+                int row = int.Parse(cell.Substring(1)) - 1;
+
+                object val = Sheet.GetCellValue(cell);
+
+                if (val is FormulaError error) CellsBackingStore[row, column] = error.Reason;
+                else CellsBackingStore[row, column] = val.ToString() ?? "";
+            }
+            
+            ErrorMessage = "";
+        }
+        catch (FormulaFormatException e)
+        {
+            ErrorMessage = e.Message;
+            CellInput = GetSelectedCellContents();
+        }
+        catch (CircularException e)
+        {
+            ErrorMessage = e.Message;
+            CellInput = GetSelectedCellContents();
+        }
+    }
+
+    /// <summary>
+    /// Saves the current spreadsheet, by providing a download of a file
+    /// containing the json representation of the spreadsheet.
+    /// </summary>
+    private async void SaveFile()
+    {
+        string json = Sheet.GetJson();
+        await JsRuntime.InvokeVoidAsync( "downloadFile", FileSaveName, 
+            json );
+    }
+
+    /// <summary>
+    /// This method will run when the file chooser is used, for loading a file.
+    /// Uploads a file containing a json representation of a spreadsheet, and 
+    /// replaces the current sheet with the loaded one.
+    /// </summary>
+    /// <param name="args">The event arguments, which contains the selected file name</param>
+    private async void HandleFileChooser( EventArgs args )
+    {
+        try
+        {
+            string fileContent = string.Empty;
+
+            InputFileChangeEventArgs eventArgs = args as InputFileChangeEventArgs ?? throw new Exception("unable to get file name");
+            if ( eventArgs.FileCount == 1 )
+            {
+                var file = eventArgs.File;
+                if ( file is null )
+                {
+                    return;
+                }
+
+                using var stream = file.OpenReadStream();
+                using var reader = new StreamReader(stream);
+
+                // fileContent will contain the contents of the loaded file
+                fileContent = await reader.ReadToEndAsync();
+
+                // TODO: Use the loaded fileContent to replace the current spreadsheet
+
+                StateHasChanged();
+            }
+        }
+        catch ( Exception e )
+        {
+            Debug.WriteLine( "an error occurred while loading the file..." + e );
+        }
+    }
+
+}
