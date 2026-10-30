@@ -97,6 +97,16 @@ public partial class SpreadsheetPage
     /// </summary>
     private string ErrorMessage { get; set; } = "";
 
+    /// <summary>
+    /// Determines whether the dashboard is visible.
+    /// </summary>
+    private bool ShowDashboard { get; set; } = false;
+
+    /// <summary>
+    /// The column selected for the dashboard.
+    /// </summary>
+    private string DashboardColumn { get; set; } = "A";
+
 
     /// <summary>
     /// Handler for when a cell is clicked
@@ -143,6 +153,29 @@ public partial class SpreadsheetPage
     }
 
     
+    /// <summary>
+    /// Gets the numeric values from the selected column.
+    /// Text, empty cells, and formula errors are ignored.
+    /// </summary>
+    /// <returns>A list of cell names and their numeric values.</returns>
+    private List<(string Cell, double Value)> GetDashboardData()
+    {
+        List<(string Cell, double Value)> data = new();
+
+        for (int row = 1; row <= Rows; row++)
+        {
+            string name = DashboardColumn + row;
+            object value = Sheet.GetCellValue(name);
+
+            if (value is double number && double.IsFinite(number))
+            {
+                data.Add((name, number));
+            }
+        }
+
+        return data;
+    }
+
     /// <summary>
     /// Checks whether a cell name is within the valid spreadsheet range (A1-Z50)
     /// Cell names are case-insensitive

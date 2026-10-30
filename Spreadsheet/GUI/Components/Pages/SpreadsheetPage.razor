@@ -1,5 +1,6 @@
 ﻿@namespace GUI.Components.Pages
 @page "/sheets"
+@page "/"
 @rendermode InteractiveServer
 @inherits LayoutComponentBase
 @inject IJSRuntime JsRuntime
@@ -10,6 +11,10 @@
 <span>
     <button class="btn btn-primary" @onclick="SaveFile">Save</button>
     <label>Load</label><InputFile type="file" OnChange="HandleFileChooser" />
+    <button class="btn btn-outline-primary dashboard-toggle"
+            @onclick="() => ShowDashboard = !ShowDashboard">
+        @(ShowDashboard ? "Hide Dashboard" : "Show Dashboard")
+    </button>
 </span>
 
 <div>
@@ -27,6 +32,129 @@
         <span class="text-danger">@ErrorMessage</span>
     }
 </div>
+
+
+@if (ShowDashboard)
+{
+    var dashboardData = GetDashboardData();
+
+    double total = 0;
+    double maximum = 0;
+    double largestSize = 0;
+
+    if (dashboardData.Count > 0)
+    {
+        maximum = dashboardData[0].Value;
+    }
+
+    foreach (var item in dashboardData)
+    {
+        total += item.Value;
+
+        if (item.Value > maximum)
+        {
+            maximum = item.Value;
+        }
+
+        if (Math.Abs(item.Value) > largestSize)
+        {
+            largestSize = Math.Abs(item.Value);
+        }
+    }
+
+    double average = 0;
+    string maxDisplay = "—";
+
+    if (dashboardData.Count > 0)
+    {
+        average = total / dashboardData.Count;
+        maxDisplay = maximum.ToString("0.##");
+    }
+
+    <section class="dashboard-panel">
+        <div class="dashboard-heading">
+            <div>
+                <div class="dashboard-eyebrow">LIVE ANALYTICS</div>
+                <h3>Spreadsheet Dashboard</h3>
+                <p>Charts update automatically when values change.</p>
+            </div>
+
+            <div class="dashboard-column-picker">
+                <label for="dashboard-column">Data Column</label>
+                <select id="dashboard-column" @bind="DashboardColumn">
+                    @foreach (char letter in Alphabet)
+                    {
+                        <option value="@letter">@letter</option>
+                    }
+                </select>
+            </div>
+        </div>
+
+        <div class="dashboard-cards">
+            <div class="dashboard-stat">
+                <span>TOTAL</span>
+                <strong>@total.ToString("0.##")</strong>
+            </div>
+
+            <div class="dashboard-stat">
+                <span>AVERAGE</span>
+                <strong>@average.ToString("0.##")</strong>
+            </div>
+
+            <div class="dashboard-stat">
+                <span>MAXIMUM</span>
+                <strong>@maxDisplay</strong>
+            </div>
+
+            <div class="dashboard-stat">
+                <span>NUMERIC CELLS</span>
+                <strong>@dashboardData.Count</strong>
+            </div>
+        </div>
+
+        <div class="dashboard-chart">
+            <h4>Values in Column @DashboardColumn</h4>
+
+            @if (dashboardData.Count == 0)
+            {
+                <p>No numeric data in this column.</p>
+            }
+            else
+            {
+                <div class="dashboard-bars">
+                    @foreach (var item in dashboardData)
+                    {
+                        double barWidth = 0;
+
+                        if (largestSize > 0)
+                        {
+                            barWidth = Math.Abs(item.Value) / largestSize * 100;
+                        }
+
+                        string barClass = "dashboard-bar-fill";
+
+                        if (item.Value < 0)
+                        {
+                            barClass += " negative";
+                        }
+
+                        string barStyle = $"width: {barWidth.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}%;";
+
+                        <div class="dashboard-bar-row">
+                            <span>@item.Cell</span>
+
+                            <div class="dashboard-bar-track">
+                                <div class="@barClass" style="@barStyle"></div>
+                            </div>
+
+                            <span>@item.Value.ToString("0.##")</span>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </section>
+}
 
 <div>
     <div class="table-container">
@@ -65,6 +193,134 @@
 </div>
 
 <style>
+
+    .dashboard-toggle {
+        margin-left: 12px;
+    }
+
+    .dashboard-panel {
+        margin: 16px 0 22px;
+        padding: 24px;
+        max-width: 1100px;
+        border-radius: 16px;
+        color: white;
+        background: linear-gradient(135deg, #0f172a, #172554);
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+    }
+
+    .dashboard-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 20px;
+    }
+
+    .dashboard-eyebrow {
+        color: #67e8f9;
+        font-size: 12px;
+        letter-spacing: 2px;
+        font-weight: bold;
+    }
+
+    .dashboard-heading h3 {
+        margin: 6px 0;
+        font-weight: bold;
+    }
+
+    .dashboard-heading p {
+        color: #cbd5e1;
+        font-size: 13px;
+    }
+
+    .dashboard-column-picker {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .dashboard-column-picker select {
+        background: #24345d;
+        color: white;
+        border: 1px solid #64748b;
+        border-radius: 8px;
+        padding: 8px 14px;
+    }
+
+    .dashboard-cards {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+        margin: 22px 0;
+    }
+
+    .dashboard-stat {
+        padding: 18px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.09);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .dashboard-stat span {
+        color: #cbd5e1;
+        font-size: 12px;
+        display: block;
+    }
+
+    .dashboard-stat strong {
+        font-size: 26px;
+        display: block;
+        margin-top: 8px;
+    }
+
+    .dashboard-chart {
+        padding: 20px;
+        border-radius: 12px;
+        background: rgba(0, 0, 0, 0.2);
+    }
+
+    .dashboard-chart h4 {
+        font-size: 16px;
+        margin-bottom: 20px;
+    }
+
+    .dashboard-bars {
+        max-height: 300px;
+        overflow-y: auto;
+    }
+
+    .dashboard-bar-row {
+        display: grid;
+        grid-template-columns: 45px minmax(0, 1fr) 70px;
+        align-items: center;
+        gap: 12px;
+        margin: 12px 0;
+        font-size: 13px;
+    }
+
+    .dashboard-bar-track {
+        height: 18px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.1);
+    }
+
+    .dashboard-bar-fill {
+        height: 100%;
+        border-radius: 8px;
+        background: linear-gradient(90deg, #3b82f6, #22d3ee);
+        transition: width 0.3s ease;
+    }
+
+    .dashboard-bar-fill.negative {
+        background: linear-gradient(90deg, #f973a3, #fb7185);
+    }
+
+    @@media (max-width: 650px) {
+        .dashboard-cards {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
     .spreadcell {
         width: 150px;
         height: 40px;
