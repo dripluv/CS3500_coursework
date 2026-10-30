@@ -49,7 +49,7 @@ public partial class SpreadsheetPage
     /// <summary>
     /// Creates an empty spreadsheet when the application starts.
     /// </summary>
-    private SpreadsheetModel Sheet { get; } = new();
+    private SpreadsheetModel Sheet { get; set; } = new();
     
     /// <summary>
     /// Row index of the selected cell. Starting at 0.
@@ -142,6 +142,28 @@ public partial class SpreadsheetPage
         return content.ToString() ?? "";
     }
 
+    
+    /// <summary>
+    /// Checks whether a cell name is within the valid spreadsheet range (A1-Z50)
+    /// Cell names are case-insensitive
+    /// </summary>
+    /// <returns>True if the cell is within the grid; otherwise, false.</returns>
+    private static bool IsCellInGrid(string name)
+    {
+        name = name.ToUpperInvariant();
+        if (name.Length < 2 || name[0] < 'A' || name[0] > 'Z')
+        {
+            return false;
+        }
+        string rowText = name.Substring(1);
+
+        if (!int.TryParse(rowText, out int row))
+        {
+            return false;
+        }
+        return row >= 1 && row <= 50 && rowText == row.ToString();
+    }
+
     /// <summary>
     /// Updates the display of the spreadsheet when the selected cell is edited.
     /// Restore any changes if any error occurs.
@@ -150,6 +172,18 @@ public partial class SpreadsheetPage
     {
         try
         {
+            if (CellInput.StartsWith("="))
+            {
+                Formula.Formula formula = new(CellInput.Substring(1));
+                foreach (string variable in formula.GetVariables())
+                {
+                    if (!IsCellInGrid(variable))
+                    {
+                        throw new FormulaFormatException(
+                            $"Cell {variable} is outside the A1-Z50 grid.");
+                    }
+                }
+            }
             IList<string> affectedCells = Sheet.SetContentsOfCell(SelectedCell, CellInput);
 
             foreach (string cell in affectedCells)
@@ -214,9 +248,47 @@ public partial class SpreadsheetPage
 
                 // fileContent will contain the contents of the loaded file
                 fileContent = await reader.ReadToEndAsync();
+                
+                SpreadsheetModel newSheet = new();
+                newSheet.LoadJson(fileContent);
+                string[,] newCells = new string[Rows, Cols];
+                foreach (string name in newSheet.GetNamesOfAllNonemptyCells())
+                {
+                    if (!IsCellInGrid(name))
+                    {
+                        throw new Exception("Cell outside the grid: " + name);
+                    }
+                    if (newSheet.GetCellContents(name) is Formula.Formula formula)
+                    {
+                        foreach (string variable in formula.GetVariables())
+                        {
+                            if (!IsCellInGrid(variable))
+                            {
+                                throw new Exception("Cell outside the grid: " + variable);
+                            }
+                        }
+                    }
+                    int col = name[0] - 'A';
+                    int row = int.Parse(name.Substring(1)) - 1;
 
-                // TODO: Use the loaded fileContent to replace the current spreadsheet
+                    object value = newSheet.GetCellValue(name);
+                    string displayValue;
 
+                    if (value is FormulaError error)
+                    {
+                        displayValue = error.Reason;
+                    }
+                    else
+                    {
+                        displayValue = value.ToString() ?? "";
+                    }
+
+                    newCells[row, col] = displayValue;
+                }
+                Sheet = newSheet;
+                CellsBackingStore = newCells;
+                CellInput = GetSelectedCellContents();
+                ErrorMessage = "";
                 StateHasChanged();
             }
         }
