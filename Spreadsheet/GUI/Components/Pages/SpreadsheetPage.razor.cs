@@ -270,6 +270,21 @@ public partial class SpreadsheetPage
     }
 
     /// <summary>
+    /// Replace the current spreadsheet with a new empty one.
+    /// </summary>
+    private void NewSpreadSheet()
+    {
+        Sheet = new SpreadsheetModel();
+        CellsBackingStore = new string[Rows, Cols];
+
+        SelectedRow = 0;
+        SelectedCol = 0;
+
+        CellInput = "";
+        ErrorMessage = "";
+    }
+
+    /// <summary>
     /// Saves the current spreadsheet, by providing a download of a file
     /// containing the json representation of the spreadsheet.
     /// </summary>

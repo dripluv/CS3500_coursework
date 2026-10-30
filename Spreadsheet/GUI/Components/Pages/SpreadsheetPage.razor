@@ -8,14 +8,17 @@
 <PageTitle>Spreadsheet</PageTitle>
 
 
-<span>
+<div class="d-flex align-items-center gap-2 mb-3">
     <button class="btn btn-primary" @onclick="SaveFile">Save</button>
     <label>Load</label><InputFile type="file" OnChange="HandleFileChooser" />
+    
+    <button class="btn btn-secondary" @onclick="NewSpreadSheet">New Spreadsheet</button>
+    
     <button class="btn btn-outline-primary dashboard-toggle"
             @onclick="() => ShowDashboard = !ShowDashboard">
         @(ShowDashboard ? "Hide Dashboard" : "Show Dashboard")
     </button>
-</span>
+</div>
 
 <div>
     <label>Cell Name:</label>
@@ -31,6 +34,8 @@
     {
         <span class="text-danger">@ErrorMessage</span>
     }
+    
+    
 </div>
 
 
