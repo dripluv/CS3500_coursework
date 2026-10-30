@@ -120,6 +120,7 @@ public partial class SpreadsheetPage
         SelectedCol = col;
         
         CellInput = GetSelectedCellContents();
+        ErrorMessage = "";
     }
     
     /// <summary>
@@ -240,7 +241,7 @@ public partial class SpreadsheetPage
         }
         catch (CircularException e)
         {
-            ErrorMessage = e.Message;
+            ErrorMessage = "Circular reference detected in " + SelectedCell + ". The cell was not changed.";
             CellInput = GetSelectedCellContents();
         }
     }
@@ -367,7 +368,9 @@ public partial class SpreadsheetPage
         }
         catch ( Exception e )
         {
-            Debug.WriteLine( "an error occurred while loading the file..." + e );
+            ErrorMessage = "Failed to load spreadsheet: " + e.Message;
+            Debug.WriteLine("an error occurred while loading the file..." + e);
+            StateHasChanged();
         }
     }
 
