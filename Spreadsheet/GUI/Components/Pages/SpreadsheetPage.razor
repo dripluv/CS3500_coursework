@@ -25,7 +25,7 @@
     <input type="text" value="@SelectedCellValue" readonly />
     
     <label>Cell Contents:</label>
-    <input type="text" @bind="CellInput" />
+    <input type="text" @bind="CellInput" @bind:event="oninput" @onkeydown="HandleCellInputKeyDown"/>
     <button @onclick="UpdateCell">Set Contents</button>
     @if (ErrorMessage != "")
     {
@@ -180,8 +180,11 @@
                                 int r = row;
                                 int c = col;
 
-                                <td @onclick="() => CellClicked(r,c)" style="padding:0 !important;">
-                                    <p class="spreadcell @GetCellClass(r, c)"> @CellsBackingStore[r, c]  </p>
+                                <td style="padding:0 !important;">
+                                    <p tabindex="0"
+                                       @onclick="() => CellClicked(r, c)"
+                                       @onkeydown="HandleGridKeyDown" 
+                                       class="spreadcell @GetCellClass(r, c)"> @CellsBackingStore[r, c]  </p>
                                 </td>
                             }
                         </tr>

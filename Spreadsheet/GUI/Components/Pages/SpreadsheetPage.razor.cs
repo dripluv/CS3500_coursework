@@ -8,6 +8,7 @@ using Microsoft.JSInterop;
 
 using SpreadsheetModel = Spreadsheets.Spreadsheet;
 using Formula;
+using Microsoft.AspNetCore.Components.Web;
 using Spreadsheets;
 using Microsoft.VisualBasic.CompilerServices;
 
@@ -241,6 +242,30 @@ public partial class SpreadsheetPage
         {
             ErrorMessage = e.Message;
             CellInput = GetSelectedCellContents();
+        }
+    }
+
+    /// <summary>
+    /// Saves the current cell contents when Enter is pressed.
+    /// </summary>
+    /// <param name="eventArgs"> The pressed key.
+    /// </param>
+    private void HandleCellInputKeyDown(KeyboardEventArgs eventArgs)
+    {
+        if(eventArgs.Key == "Enter") UpdateCell();
+    }
+
+    /// <summary>
+    /// Clears the current cell contents when Delete is pressed.
+    /// </summary>
+    /// <param name="eventArgs"> The pressed key.
+    /// </param>
+    private void HandleGridKeyDown(KeyboardEventArgs eventArgs)
+    {
+        if (eventArgs.Key == "Delete")
+        {
+            CellInput = "";
+            UpdateCell();
         }
     }
 
