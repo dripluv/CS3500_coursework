@@ -36,16 +36,81 @@
     </ul>
 </section>
 
+
 <section class="mb-4">
     <h2>Additional Feature: Live Data Dashboard</h2>
-    
-    
-    
-    
+
+    <p>
+        The Live Data Dashboard allows users to analyze numeric
+        data in the spreadsheet. It displays statistics and a bar
+        chart that update when cell values change.
+    </p>
+
+    <h3>How to Use</h3>
+    <ul>
+        <li>Click Show Dashboard to open the dashboard.</li>
+        <li>Use Column mode to analyze a column from A to Z.</li>
+        <li>
+            Use Selected Cells mode to select multiple cells
+            by clicking them in the spreadsheet.
+        </li>
+        <li>Click a selected cell again to deselect it.</li>
+        <li>Click Clear Selection to remove all selected cells.</li>
+        <li>
+            Switch back to Column mode or hide the dashboard
+            to return to normal cell editing.
+        </li>
+    </ul>
+
+    <h3>Statistics and Charts</h3>
+    <ul>
+        <li>Total: Sum of all numeric values.</li>
+        <li>Average: Total divided by the number of numeric cells.</li>
+        <li>Median: The middle value after sorting the numbers.</li>
+        <li>Maximum: The largest numeric value.</li>
+        <li>Numeric Cells: Number of valid numeric values.</li>
+    </ul>
+
+    <p>
+        The bar chart displays the numeric values from the
+        selected column or cells. Formula results are included,
+        while text, empty cells, and formula errors are ignored.
+        No additional libraries are required.
+    </p>
 </section>
+
+
 
 <section class="mb-4">
     <h2>AI Assistance</h2>
 
+    <p>
+        We used ChatGPT (GPT-6) through the browser to help
+        develop our additional feature, the Live Data Dashboard.
+    </p>
+
+    <p>
+        AI helped us write and improve parts of the dashboard,
+        including collecting numeric cell values, calculating
+        statistics such as sum, average, median, and maximum,
+        implementing multi-cell selection, and designing the
+        dashboard layout with CSS.
+    </p>
+
+    <p>
+        We used AI by describing the features we wanted and
+        asking for code examples and explanations. We then
+        manually added the suggested code in JetBrains Rider,
+        reviewed it, and tested the results in the running GUI.
+        When something did not work correctly, we adjusted
+        the code based on testing.
+    </p>
+
+    <p>
+        The dashboard uses existing spreadsheet methods to
+        retrieve cell values. We did not need to change the
+        underlying spreadsheet calculation logic or install
+        additional libraries for this feature.
+    </p>
 </section>
 

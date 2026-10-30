@@ -107,6 +107,16 @@ public partial class SpreadsheetPage
     /// The column selected for the dashboard.
     /// </summary>
     private string DashboardColumn { get; set; } = "A";
+    
+    /// <summary>
+    /// Whether the dashboard uses selected cells.
+    /// </summary>
+    private bool DashboardUseSelection { get; set; } = false;
+
+    /// <summary>
+    /// Stores cells selected for data analysis.
+    /// </summary>
+    private HashSet<string> SelectedAnalyticsCells { get; } = new();
 
 
     /// <summary>
@@ -116,11 +126,21 @@ public partial class SpreadsheetPage
     /// <param name="col">The column component of the cell's coordinates</param>
     private void CellClicked( int row, int col )
     {
+        ErrorMessage = "";
+        if (ShowDashboard && DashboardUseSelection)
+        {
+            string name = $"{Alphabet[col]}{row + 1}";
+
+            if (!SelectedAnalyticsCells.Add(name))
+            {
+                SelectedAnalyticsCells.Remove(name);
+            }
+            return;
+        }
         SelectedRow = row;
         SelectedCol = col;
         
         CellInput = GetSelectedCellContents();
-        ErrorMessage = "";
     }
     
     /// <summary>
@@ -133,11 +153,20 @@ public partial class SpreadsheetPage
     /// </returns>
     private string GetCellClass(int row, int col)
     {
+        if (ShowDashboard && DashboardUseSelection)
+        {
+            string name = $"{Alphabet[col]}{row + 1}";
+
+            if (SelectedAnalyticsCells.Contains(name))
+            {
+                return "analytics-selected-cell";
+            }
+            return "";
+        }
         if (row == SelectedRow && col == SelectedCol)
         {
             return "selected-cell";
         }
-
         return "";
     }
 
@@ -156,14 +185,27 @@ public partial class SpreadsheetPage
 
     
     /// <summary>
-    /// Gets the numeric values from the selected column.
+    /// Gets numeric values from the selected column or selected cells.
     /// Text, empty cells, and formula errors are ignored.
     /// </summary>
     /// <returns>A list of cell names and their numeric values.</returns>
     private List<(string Cell, double Value)> GetDashboardData()
     {
         List<(string Cell, double Value)> data = new();
+        
+        if (DashboardUseSelection)
+        {
+            foreach (string name in SelectedAnalyticsCells.OrderBy(name => name))
+            {
+                object value = Sheet.GetCellValue(name);
 
+                if (value is double number && double.IsFinite(number))
+                {
+                    data.Add((name, number));
+                }
+            }
+            return data;
+        }
         for (int row = 1; row <= Rows; row++)
         {
             string name = DashboardColumn + row;
@@ -176,6 +218,19 @@ public partial class SpreadsheetPage
         }
 
         return data;
+    }
+    
+    
+    /// <summary>
+    /// Shows or hides the dashboard and resets selection mode when closed.
+    /// </summary>
+    private void ToggleDashboard()
+    {
+        ShowDashboard = !ShowDashboard;
+        if (!ShowDashboard)
+        {
+            DashboardUseSelection = false;
+        }
     }
 
     /// <summary>
@@ -263,6 +318,10 @@ public partial class SpreadsheetPage
     /// </param>
     private void HandleGridKeyDown(KeyboardEventArgs eventArgs)
     {
+        if (ShowDashboard && DashboardUseSelection)
+        {
+            return;
+        }
         if (eventArgs.Key == "Delete")
         {
             CellInput = "";
@@ -283,6 +342,8 @@ public partial class SpreadsheetPage
 
         CellInput = "";
         ErrorMessage = "";
+        SelectedAnalyticsCells.Clear();
+        DashboardUseSelection = false;
     }
 
     /// <summary>
@@ -359,11 +420,15 @@ public partial class SpreadsheetPage
 
                     newCells[row, col] = displayValue;
                 }
+                
                 Sheet = newSheet;
                 CellsBackingStore = newCells;
                 CellInput = GetSelectedCellContents();
                 ErrorMessage = "";
+                SelectedAnalyticsCells.Clear();
+                DashboardUseSelection = false;
                 StateHasChanged();
+
             }
         }
         catch ( Exception e )
