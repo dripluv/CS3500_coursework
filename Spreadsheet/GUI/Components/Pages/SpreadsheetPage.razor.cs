@@ -1,21 +1,21 @@
 ﻿// <copyright file="SpreadsheetPage.razor.cs" company="UofU-CS3500">
 // Copyright (c) 2024 UofU-CS3500. All rights reserved.
 // </copyright>
+// Editted by Zhifang Xiao & Qizheng Wang
+// Date: 2026.10.30
 
 using System.Diagnostics;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
-
 using SpreadsheetModel = Spreadsheets.Spreadsheet;
 using Formula;
 using Microsoft.AspNetCore.Components.Web;
 using Spreadsheets;
-using Microsoft.VisualBasic.CompilerServices;
 
 namespace GUI.Components.Pages;
 
 /// <summary>
-/// TODO: Fill in
+/// The interaction logic for the spreadsheet GUI.
 /// </summary>
 public partial class SpreadsheetPage
 {
@@ -46,12 +46,12 @@ public partial class SpreadsheetPage
     ///   <remarks>Backing Store for HTML</remarks>
     /// </summary>
     private string[,] CellsBackingStore { get; set; } = new string[Rows, Cols];
-    
+
     /// <summary>
     /// Creates an empty spreadsheet when the application starts.
     /// </summary>
     private SpreadsheetModel Sheet { get; set; } = new();
-    
+
     /// <summary>
     /// Row index of the selected cell. Starting at 0.
     /// </summary>
@@ -61,16 +61,13 @@ public partial class SpreadsheetPage
     /// Column index of the selected cell. Starting at 0.
     /// </summary>
     private int SelectedCol { get; set; } = 0;
-    
+
     /// <summary>
     /// Cell name of the selected cell.
     /// </summary>
     private string SelectedCell
     {
-        get
-        {
-            return $"{Alphabet[SelectedCol]}{SelectedRow + 1}";
-        }
+        get { return $"{Alphabet[SelectedCol]}{SelectedRow + 1}"; }
     }
 
     /// <summary>
@@ -92,7 +89,7 @@ public partial class SpreadsheetPage
     /// The user input of the cell.
     /// </summary>
     private string CellInput { get; set; } = "";
-    
+
     /// <summary>
     /// The error message displayed if any error occurs.
     /// </summary>
@@ -107,7 +104,7 @@ public partial class SpreadsheetPage
     /// The column selected for the dashboard.
     /// </summary>
     private string DashboardColumn { get; set; } = "A";
-    
+
     /// <summary>
     /// Whether the dashboard uses selected cells.
     /// </summary>
@@ -124,7 +121,7 @@ public partial class SpreadsheetPage
     /// </summary>
     /// <param name="row">The row component of the cell's coordinates</param>
     /// <param name="col">The column component of the cell's coordinates</param>
-    private void CellClicked( int row, int col )
+    private void CellClicked(int row, int col)
     {
         ErrorMessage = "";
         if (ShowDashboard && DashboardUseSelection)
@@ -135,14 +132,16 @@ public partial class SpreadsheetPage
             {
                 SelectedAnalyticsCells.Remove(name);
             }
+
             return;
         }
+
         SelectedRow = row;
         SelectedCol = col;
-        
+
         CellInput = GetSelectedCellContents();
     }
-    
+
     /// <summary>
     /// Determines if the cell is the selected one.
     /// </summary>
@@ -161,12 +160,15 @@ public partial class SpreadsheetPage
             {
                 return "analytics-selected-cell";
             }
+
             return "";
         }
+
         if (row == SelectedRow && col == SelectedCol)
         {
             return "selected-cell";
         }
+
         return "";
     }
 
@@ -178,12 +180,12 @@ public partial class SpreadsheetPage
     private string GetSelectedCellContents()
     {
         object content = Sheet.GetCellContents(SelectedCell);
-        
-        if(content is Formula.Formula formula) return "=" + formula.ToString();
+
+        if (content is Formula.Formula formula) return "=" + formula.ToString();
         return content.ToString() ?? "";
     }
 
-    
+
     /// <summary>
     /// Gets numeric values from the selected column or selected cells.
     /// Text, empty cells, and formula errors are ignored.
@@ -192,7 +194,7 @@ public partial class SpreadsheetPage
     private List<(string Cell, double Value)> GetDashboardData()
     {
         List<(string Cell, double Value)> data = new();
-        
+
         if (DashboardUseSelection)
         {
             foreach (string name in SelectedAnalyticsCells.OrderBy(name => name))
@@ -204,8 +206,10 @@ public partial class SpreadsheetPage
                     data.Add((name, number));
                 }
             }
+
             return data;
         }
+
         for (int row = 1; row <= Rows; row++)
         {
             string name = DashboardColumn + row;
@@ -219,8 +223,8 @@ public partial class SpreadsheetPage
 
         return data;
     }
-    
-    
+
+
     /// <summary>
     /// Shows or hides the dashboard and resets selection mode when closed.
     /// </summary>
@@ -245,12 +249,14 @@ public partial class SpreadsheetPage
         {
             return false;
         }
+
         string rowText = name.Substring(1);
 
         if (!int.TryParse(rowText, out int row))
         {
             return false;
         }
+
         return row >= 1 && row <= 50 && rowText == row.ToString();
     }
 
@@ -274,6 +280,7 @@ public partial class SpreadsheetPage
                     }
                 }
             }
+
             IList<string> affectedCells = Sheet.SetContentsOfCell(SelectedCell, CellInput);
 
             foreach (string cell in affectedCells)
@@ -286,17 +293,17 @@ public partial class SpreadsheetPage
                 if (val is FormulaError error) CellsBackingStore[row, column] = error.Reason;
                 else CellsBackingStore[row, column] = val.ToString() ?? "";
             }
-            
+
             ErrorMessage = "";
         }
         catch (FormulaFormatException e)
         {
-            ErrorMessage = e.Message;
+            ErrorMessage = $"Invalid formula in {SelectedCell}: {e.Message}";
             CellInput = GetSelectedCellContents();
         }
         catch (CircularException e)
         {
-            ErrorMessage = "Circular reference detected in " + SelectedCell + ". The cell was not changed.";
+            ErrorMessage = $"Circular reference detected in + {SelectedCell}";
             CellInput = GetSelectedCellContents();
         }
     }
@@ -308,7 +315,7 @@ public partial class SpreadsheetPage
     /// </param>
     private void HandleCellInputKeyDown(KeyboardEventArgs eventArgs)
     {
-        if(eventArgs.Key == "Enter") UpdateCell();
+        if (eventArgs.Key == "Enter") UpdateCell();
     }
 
     /// <summary>
@@ -322,6 +329,7 @@ public partial class SpreadsheetPage
         {
             return;
         }
+
         if (eventArgs.Key == "Delete")
         {
             CellInput = "";
@@ -353,8 +361,8 @@ public partial class SpreadsheetPage
     private async void SaveFile()
     {
         string json = Sheet.GetJson();
-        await JsRuntime.InvokeVoidAsync( "downloadFile", FileSaveName, 
-            json );
+        await JsRuntime.InvokeVoidAsync("downloadFile", FileSaveName,
+            json);
     }
 
     /// <summary>
@@ -363,17 +371,18 @@ public partial class SpreadsheetPage
     /// replaces the current sheet with the loaded one.
     /// </summary>
     /// <param name="args">The event arguments, which contains the selected file name</param>
-    private async void HandleFileChooser( EventArgs args )
+    private async void HandleFileChooser(EventArgs args)
     {
         try
         {
             string fileContent = string.Empty;
 
-            InputFileChangeEventArgs eventArgs = args as InputFileChangeEventArgs ?? throw new Exception("unable to get file name");
-            if ( eventArgs.FileCount == 1 )
+            InputFileChangeEventArgs eventArgs =
+                args as InputFileChangeEventArgs ?? throw new Exception("unable to get file name");
+            if (eventArgs.FileCount == 1)
             {
                 var file = eventArgs.File;
-                if ( file is null )
+                if (file is null)
                 {
                     return;
                 }
@@ -383,7 +392,7 @@ public partial class SpreadsheetPage
 
                 // fileContent will contain the contents of the loaded file
                 fileContent = await reader.ReadToEndAsync();
-                
+
                 SpreadsheetModel newSheet = new();
                 newSheet.LoadJson(fileContent);
                 string[,] newCells = new string[Rows, Cols];
@@ -393,6 +402,7 @@ public partial class SpreadsheetPage
                     {
                         throw new Exception("Cell outside the grid: " + name);
                     }
+
                     if (newSheet.GetCellContents(name) is Formula.Formula formula)
                     {
                         foreach (string variable in formula.GetVariables())
@@ -403,6 +413,7 @@ public partial class SpreadsheetPage
                             }
                         }
                     }
+
                     int col = name[0] - 'A';
                     int row = int.Parse(name.Substring(1)) - 1;
 
@@ -420,7 +431,7 @@ public partial class SpreadsheetPage
 
                     newCells[row, col] = displayValue;
                 }
-                
+
                 Sheet = newSheet;
                 CellsBackingStore = newCells;
                 CellInput = GetSelectedCellContents();
@@ -428,15 +439,13 @@ public partial class SpreadsheetPage
                 SelectedAnalyticsCells.Clear();
                 DashboardUseSelection = false;
                 StateHasChanged();
-
             }
         }
-        catch ( Exception e )
+        catch (Exception e)
         {
             ErrorMessage = "Failed to load spreadsheet: " + e.Message;
             Debug.WriteLine("an error occurred while loading the file..." + e);
             StateHasChanged();
         }
     }
-
 }

@@ -10,10 +10,11 @@
 
 <div class="d-flex align-items-center gap-2 mb-3">
     <button class="btn btn-primary" @onclick="SaveFile">Save</button>
-    <label>Load</label><InputFile type="file" OnChange="HandleFileChooser" />
-    
+    <label>Load</label>
+    <InputFile type="file" OnChange="HandleFileChooser"/>
+
     <button class="btn btn-secondary" @onclick="NewSpreadSheet">New Spreadsheet</button>
-    
+
     <button class="btn btn-outline-primary dashboard-toggle"
             @onclick="ToggleDashboard">
         @(ShowDashboard ? "Hide Dashboard" : "Show Dashboard")
@@ -23,12 +24,12 @@
 <div>
     <label>Cell Name:</label>
     <input type="text" value="@SelectedCell" readonly/>
-    
+
     <label>Cell Value:</label>
-    <input type="text" value="@SelectedCellValue" readonly />
-    
+    <input type="text" value="@SelectedCellValue" readonly/>
+
     <label>Cell Contents:</label>
-    
+
     <input type="text" @bind="CellInput" @bind:event="oninput"
            @onkeydown="HandleCellInputKeyDown"
            disabled="@(ShowDashboard && DashboardUseSelection)"/>
@@ -42,8 +43,8 @@
     {
         <span class="text-danger">@ErrorMessage</span>
     }
-    
-    
+
+
 </div>
 
 
@@ -83,7 +84,7 @@
         average = total / dashboardData.Count;
         maxDisplay = maximum.ToString("0.##");
     }
-    
+
     string medianDisplay = "—";
 
     if (dashboardData.Count > 0)
@@ -193,7 +194,7 @@
         </div>
 
         <div class="dashboard-chart">
-            
+
             <h4>@(DashboardUseSelection ? "Values in Selected Cells" : "Values in Column " + DashboardColumn)</h4>
 
             @if (dashboardData.Count == 0)
@@ -242,34 +243,34 @@
         <div class="scrollable">
             <table class="table table-bordered">
                 <thead>
-                    <tr class="fixed-header">
-                        <th scope="col">&nbsp;</th>
-                        @for ( int col = 0; col < Cols; col++ )
-                        {
-                            <th scope="col">@Alphabet[col]</th>
-                        }
-                    </tr>
+                <tr class="fixed-header">
+                    <th scope="col">&nbsp;</th>
+                    @for (int col = 0; col < Cols; col++)
+                    {
+                        <th scope="col">@Alphabet[col]</th>
+                    }
+                </tr>
                 </thead>
 
                 <tbody>
-                    @for ( int row = 0; row < Rows; row++ )
-                    {
-                        <tr style="padding:0 !important;">
-                            <th style="padding:0 !important;" scope="row" class="fixed-column">@(row + 1)</th>
-                            @for ( int col = 0; col < Cols; col++ )
-                            {
-                                int r = row;
-                                int c = col;
+                @for (int row = 0; row < Rows; row++)
+                {
+                    <tr style="padding:0 !important;">
+                        <th style="padding:0 !important;" scope="row" class="fixed-column">@(row + 1)</th>
+                        @for (int col = 0; col < Cols; col++)
+                        {
+                            int r = row;
+                            int c = col;
 
-                                <td style="padding:0 !important;">
-                                    <p tabindex="0"
-                                       @onclick="() => CellClicked(r, c)"
-                                       @onkeydown="HandleGridKeyDown" 
-                                       class="spreadcell @GetCellClass(r, c)"> @CellsBackingStore[r, c]  </p>
-                                </td>
-                            }
-                        </tr>
-                    }
+                            <td style="padding:0 !important;">
+                                <p tabindex="0"
+                                   @onclick="() => CellClicked(r, c)"
+                                   @onkeydown="HandleGridKeyDown"
+                                   class="spreadcell @GetCellClass(r, c)"> @CellsBackingStore[r, c]  </p>
+                            </td>
+                        }
+                    </tr>
+                }
                 </tbody>
             </table>
         </div>
@@ -502,7 +503,7 @@
     function downloadFile(fileName, fileContent) {
         console.log(`download file ${fileName}`);
         // Create a blob with the file content
-        const blob = new Blob([fileContent], { type: "text/plain" });
+        const blob = new Blob([fileContent], {type: "text/plain"});
 
         // Create a link element
         const a = document.createElement("a");

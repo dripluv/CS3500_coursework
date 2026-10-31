@@ -25,7 +25,7 @@ using DependencyGraph;
 ///   </para>
 /// </summary>
 public class CircularException : Exception
-{ 
+{
     public CircularException()
         : base("Circular dependency detected.")
     {
@@ -38,7 +38,7 @@ public class CircularException : Exception
 ///   </para>
 /// </summary>
 public class InvalidNameException : Exception
-{ 
+{
     public InvalidNameException()
         : base("Invalid cell name.")
     {
@@ -525,7 +525,7 @@ public class Spreadsheet
 
             if (file is null || file.Cells is null)
             {
-                throw new JsonException("The spreadsheet must be a JSON object.");
+                throw new JsonException();
             }
 
             Spreadsheet rebuilt = new();
@@ -534,7 +534,7 @@ public class Spreadsheet
             {
                 if (pair.Value is null || pair.Value.StringForm is null)
                 {
-                    throw new JsonException("Invalid cell data ");
+                    throw new JsonException();
                 }
 
                 rebuilt.SetContentsOfCell(pair.Key, pair.Value.StringForm);
