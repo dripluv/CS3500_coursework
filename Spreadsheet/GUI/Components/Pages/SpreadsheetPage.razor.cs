@@ -36,7 +36,7 @@ public partial class SpreadsheetPage
 
 
     /// <summary>
-    ///   Gets or sets the name of the file to be saved
+    ///  Gets or sets the name of the file to be saved
     /// </summary>
     private string FileSaveName { get; set; } = "Spreadsheet.sprd";
 
