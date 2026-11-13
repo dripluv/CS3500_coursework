@@ -2,7 +2,9 @@
 // Copyright (c) 2025 UofU-CS3500. All rights reserved.
 // </copyright>
 
-
+using System.Net;
+using System.Net.Sockets;
+using System.Threading;
 namespace Networking;
 
 /// <summary>
@@ -20,9 +22,16 @@ public static class Server
     ///   This should be run asynchronously via a new thread.
     /// </param>
     /// <param name="port"> The port (e.g., 11000) to listen on. </param>
-    public static void StartServer( Action<NetworkConnection> handleConnect, int port )
+    public static void StartServer(
+        Action<NetworkConnection> handleConnect, int port )
     {
-        // TODO: Implement this
-        throw new NotImplementedException();
+        TcpListener listener = new TcpListener(IPAddress.Any, port);
+        listener.Start();
+        while (true)
+        {
+            TcpClient client = listener.AcceptTcpClient();
+            NetworkConnection connection = new NetworkConnection(client);
+            new Thread(() => handleConnect(connection)).Start();
+        }
     }
 }
