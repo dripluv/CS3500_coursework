@@ -65,12 +65,11 @@ public sealed class NetworkConnection : IDisposable
     {
         get
         {
-            // TODO: implement this
-            throw new NotImplementedException();
+            return _tcpClient.Connected;
         }
     }
-
-
+    
+    
     /// <summary>
     ///   Try to connect to the given host:port. 
     /// </summary>
@@ -78,11 +77,17 @@ public sealed class NetworkConnection : IDisposable
     /// <param name="port"> The port, e.g., 11000. </param>
     public void Connect( string host, int port )
     {
-        // TODO: implement this
-        throw new NotImplementedException();
+        _tcpClient.Connect( host, port );
+        _reader = new StreamReader(
+            _tcpClient.GetStream(), Encoding.UTF8 );
+        _writer = new StreamWriter(
+            _tcpClient.GetStream(), Encoding.UTF8 )
+        {
+            AutoFlush = true
+        };
     }
-
-
+    
+    
     /// <summary>
     ///   Send a message to the remote server.  If the <paramref name="message"/> contains
     ///   new lines, these will be treated on the receiving side as multiple messages.
@@ -94,8 +99,11 @@ public sealed class NetworkConnection : IDisposable
     /// <param name="message"> The string of characters to send. </param>
     public void Send( string message )
     {
-        // TODO: Implement this
-        throw new NotImplementedException();
+        if ( !IsConnected || _writer == null )
+        {
+            throw new InvalidOperationException("Not connected");
+        }
+        _writer.WriteLine( message );
     }
 
 
@@ -108,8 +116,16 @@ public sealed class NetworkConnection : IDisposable
     /// <returns> The contents of the message. </returns>
     public string ReadLine( )
     {
-        // TODO: implement this
-        throw new NotImplementedException();
+        if ( !IsConnected || _reader == null )
+        {
+            throw new InvalidOperationException("Not connected");
+        }
+        string? message = _reader.ReadLine();
+        if ( message == null )
+        {
+            throw new InvalidOperationException("Connection closed");
+        }
+        return message;
     }
 
     /// <summary>
@@ -118,8 +134,17 @@ public sealed class NetworkConnection : IDisposable
     /// </summary>
     public void Disconnect( )
     {
-        //TODO: implement this
-        throw new NotImplementedException();
+        if ( _writer != null )
+        {
+            _writer.Dispose();
+            _writer = null;
+        }
+        if ( _reader != null )
+        {
+            _reader.Dispose();
+            _reader = null;
+        }
+        _tcpClient.Close();
     }
 
     /// <summary>
