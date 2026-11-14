@@ -2,6 +2,9 @@
 // Copyright (c) 2025 UofU-CS3500. All rights reserved.
 // </copyright>
 
+// Editted by Zhifang Xiao & Qiaozheng Wang
+// Date: 2026.11.13
+
 using System.Net.Sockets;
 using System.Text;
 namespace Networking;
@@ -78,10 +81,9 @@ public sealed class NetworkConnection : IDisposable
     public void Connect( string host, int port )
     {
         _tcpClient.Connect( host, port );
-        _reader = new StreamReader(
-            _tcpClient.GetStream(), Encoding.UTF8 );
-        _writer = new StreamWriter(
-            _tcpClient.GetStream(), Encoding.UTF8 )
+        
+        _reader = new StreamReader(_tcpClient.GetStream(), Encoding.UTF8 );
+        _writer = new StreamWriter(_tcpClient.GetStream(), Encoding.UTF8 )
         {
             AutoFlush = true
         };

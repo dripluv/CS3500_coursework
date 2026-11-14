@@ -2,6 +2,9 @@
 // Copyright (c) 2025 UofU-CS3500. All rights reserved.
 // </copyright>
 
+// Editted by Zhifang Xiao & Qiaozheng Wang
+// Date: 2026.11.13
+
 using Networking;
 
 // ReSharper disable once CheckNamespace
@@ -12,6 +15,12 @@ namespace Chatting;
 /// </summary>
 public abstract class ChatServer
 {
+
+    /// <summary>
+    /// Store all the connections to the server.
+    /// </summary>
+    private static readonly List<NetworkConnection> Connections = new();
+    
     /// <summary>
     ///   The main program.
     /// </summary>
@@ -33,16 +42,28 @@ public abstract class ChatServer
         // handle all messages until disconnect.
         try
         {
+            lock (Connections)
+            {
+                Connections.Add(connection);
+            }
+            string name = connection.ReadLine();
+            
             while ( true )
             {
-                var message = connection.ReadLine( );
+                string message = $"{name}: {connection.ReadLine()}";
 
-                connection.Send( "thanks!" );
+                lock (Connections)
+                {
+                    foreach(NetworkConnection client in Connections)
+                    {
+                        client.Send(message);
+                    }
+                }
             }
         }
-        catch ( Exception )
+        catch ( Exception ex)
         {
-            // do anything necessary to handle a disconnected client in here
+            Console.WriteLine($"Client disconnected: {ex.Message}");
         }
     }
 }
