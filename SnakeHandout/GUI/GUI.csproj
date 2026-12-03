@@ -17,4 +17,8 @@
       <PackageReference Include="Blazor.Extensions.Canvas" Version="1.1.1" />
     </ItemGroup>
 
+    <ItemGroup>
+      <ProjectReference Include="..\Networking\Networking.csproj" />
+    </ItemGroup>
+
 </Project>
