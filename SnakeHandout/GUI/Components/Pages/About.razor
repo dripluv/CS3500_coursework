@@ -1,5 +1,25 @@
-﻿@page "/"
+@page "/"
 
-<PageTitle>About</PageTitle>
+<PageTitle>About Snake Arena</PageTitle>
 
-<h1>Fill in your about page here</h1>
+<h1>About Snake Arena</h1>
+<p>CS 3500 · PS9 Checkpoint 2 · Multiplayer Snake client</p>
+<p><a href="/snake">Open the game</a></p>
+
+<h2>Design decisions</h2>
+<p>We use C# and Blazor Interactive Server, organized according to MVC. The Model retains the latest server entities and provides read-only snapshots. The GameController handles connection, handshake, JSON parsing, and direction requests using the PS8 NetworkConnection class. The View reads snapshots and uses a canvas to display them. JavaScript handles canvas drawing and focused keyboard input only.</p>
+<p>The server is authoritative for movement, growth, scoring, collisions, and respawn. The client does not predict turns or create food. Because the protocol has no frame delimiter, the View periodically draws the latest retained state instead of assuming that a TCP read represents one frame.</p>
+
+<h2>Features implemented in the source</h2>
+<ul>
+    <li>Configurable server, port, and player name, with connect/disconnect controls and connection status.</li>
+    <li>WASD and arrow-key controls when the arena has focus.</li>
+    <li>Server-reported snakes, walls, food, names, scores, and a live leaderboard.</li>
+    <li>A distinct green local snake, a follow camera, and a full-map view.</li>
+    <li>Visual death particles from server death notifications, with a waiting-for-respawn message.</li>
+    <li>Boundary-aware snake drawing, responsive styling, and cleanup of the view's network and keyboard resources.</li>
+</ul>
+
+<h2>Testing and limitations</h2>
+<p>The current view has been implemented against the Checkpoint 1 protocol. Full .NET build and live multiplayer testing must be completed before submission; the behavior listed above is not a claim that those tests have passed. Boundary-wrap rendering uses a near-edge discontinuity heuristic, which should be checked on a server without border walls. No respawn countdown is invented because the server controls its timing.</p>
+<p>Development used AI assistance as permitted by the assignment. Keep the development conversation and update this page with actual test results and any known issues before submitting.</p>

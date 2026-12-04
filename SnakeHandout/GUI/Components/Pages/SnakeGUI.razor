@@ -1,53 +1,278 @@
 @page "/snake"
 @rendermode InteractiveServer
-@using Blazor.Extensions
-@using Blazor.Extensions.Canvas
-@using Blazor.Extensions.Canvas.Canvas2D
-@using System.Diagnostics
-@inject IJSRuntime JsRuntime;
+@using GUI.Components.Controllers
+@using GUI.Components.Models
+@implements IAsyncDisposable
+@inject IJSRuntime JsRuntime
 
-<PageTitle> Snake </PageTitle>
+<PageTitle>Snake Arena</PageTitle>
 
-<div id="snakeCanvas" style="position: fixed; width: 100%; height: 100%">
-    <BECanvas Width="1000" Height="1000" @ref="_canvasReference"></BECanvas>
-</div>
+<section class="snake-shell">
+    <header class="arena-header">
+        <div>
+            <p class="eyebrow">MULTIPLAYER / CS 3500</p>
+            <h1>Snake Arena</h1>
+            <p class="muted">Collect food. Avoid collisions. Climb the leaderboard.</p>
+        </div>
+        <a href="/" class="arena-link">About</a>
+    </header>
 
-@code
-{
-    private BECanvasComponent? _canvasReference;
-    private Canvas2DContext? _context;
-    private IJSObjectReference? _jsModule;
-
-
-
-    protected override async Task OnAfterRenderAsync( bool firstRender )
-    {
-        if ( firstRender )
+    <div class="connection-panel">
+        <label>Server <input @bind="host" disabled="@InputsDisabled" placeholder="127.0.0.1" /></label>
+        <label>Port <input type="number" min="1" max="65535" @bind="port" disabled="@InputsDisabled" /></label>
+        <label>Player name <input @bind="playerName" disabled="@InputsDisabled" placeholder="Your name" /></label>
+        <button class="primary" @onclick="ConnectAsync" disabled="@(!ready || InputsDisabled)">Connect</button>
+        <button @onclick="DisconnectAsync" disabled="@(busy || connectionState != ConnectionState.Connected)">Disconnect</button>
+    </div>
+    <div class="status-line" role="status">
+        <span class="status-dot @(connectionState == ConnectionState.Connected ? "online" : "")"></span>
+        <strong>@connectionState</strong>
+        @if (snapshot is not null && connectionState == ConnectionState.Connected)
         {
-            _jsModule = await JsRuntime.InvokeAsync<IJSObjectReference>( "import", "./Components/Pages/SnakeGUI.razor.js" );
-            _context = await _canvasReference.CreateCanvas2DAsync();
-            await JsRuntime.InvokeAsync<object>( "initRenderJS", DotNetObjectReference.Create( this ) );           
+            <span>Player #@snapshot.PlayerId · World @snapshot.Size × @snapshot.Size</span>
+        }
+    </div>
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <p class="arena-error" role="alert">@message</p>
+    }
 
-            // TODO: Start the game loop
+    <div class="arena-grid">
+        <div class="arena-main">
+            <div class="arena-toolbar">
+                <span>LIVE ARENA</span>
+                <button @onclick="ToggleCamera">@(followPlayer ? "Show full map" : "Follow player")</button>
+            </div>
+            <div class="canvas-wrap">
+                <canvas @ref="canvas" width="1000" height="1000" tabindex="0" aria-label="Snake game arena. Use WASD or arrow keys to move."></canvas>
+                @if (connectionState != ConnectionState.Connected)
+                {
+                    <div class="arena-overlay">
+                        <strong>@(connectionState == ConnectionState.Connecting ? "Connecting…" : "Ready to play?")</strong>
+                        <span>Connect to a Snake server to enter the arena.</span>
+                    </div>
+                }
+                else if (snapshot?.Player is null)
+                {
+                    <div class="arena-overlay"><strong>Waiting for player data…</strong></div>
+                }
+                else if (snapshot.Player.Alive == false)
+                {
+                    <div class="arena-overlay death"><strong>Snake down!</strong><span>Waiting for the server to respawn you.</span></div>
+                }
+            </div>
+            <p class="controls-hint">Click the arena to focus. Move with <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or the arrow keys.</p>
+        </div>
+        <aside class="arena-sidebar">
+            <div class="score-panel">
+                <p class="eyebrow">YOUR SCORE</p>
+                <strong class="big-score">@(snapshot?.Player?.Score ?? 0)</strong>
+                <span class="muted">@(connectionState != ConnectionState.Connected || snapshot?.Player is null ? "Not playing" : snapshot.Player.Alive ? "Alive" : "Waiting to respawn")</span>
+            </div>
+            <div class="leader-panel">
+                <div class="leader-heading"><h2>Leaderboard</h2><span>@(snapshot?.Snakes.Count ?? 0) online</span></div>
+                @if (snapshot is null || snapshot.Snakes.Count == 0)
+                {
+                    <p class="muted">No players yet.</p>
+                }
+                else
+                {
+                    int rank = 0;
+                    @foreach (var snake in snapshot.Snakes.Values.OrderByDescending(s => s.Score).ThenBy(s => s.Id))
+                    {
+                        rank++;
+                        <div class="leader-row @(snake.Id == snapshot.PlayerId ? "local" : "")" @key="snake.Id">
+                            <span class="rank">@rank</span>
+                            <span class="leader-name">@snake.Name @(snake.Id == snapshot.PlayerId ? "(You)" : "")<small>@(snake.Alive ? "Alive" : "Respawning")</small></span>
+                            <strong>@snake.Score</strong>
+                        </div>
+                    }
+                }
+            </div>
+            <div class="legend"><span class="legend-you"></span>Your snake <span class="legend-food"></span>Food</div>
+        </aside>
+    </div>
+</section>
 
-            // in the meantime, draw something to initialize the canvas
-            // you may want to remove this after you are drawing something
-            await _context.SetFillStyleAsync( "lightblue" );
-            await _context.FillRectAsync( 0, 0, 1000, 1000 );
+@code {
+    private readonly GameController controller = new();
+    private readonly CancellationTokenSource stop = new();
+    private ElementReference canvas;
+    private IJSObjectReference? module;
+    private DotNetObjectReference<SnakeGUI>? self;
+    private Task? initialization;
+    private Task? renderLoop;
+    private WorldSnapshot? snapshot;
+    private ConnectionState connectionState = ConnectionState.Disconnected;
+    private string host = "127.0.0.1";
+    private int port = 11000;
+    private string playerName = "";
+    private string? message;
+    private bool ready, busy, disposed, sending;
+    private bool followPlayer = true;
+    private int generation;
+
+    private bool InputsDisabled => busy || connectionState is ConnectionState.Connecting or ConnectionState.Connected or ConnectionState.Disconnecting;
+
+    protected override Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return Task.CompletedTask;
+        initialization = InitializeAsync();
+        return initialization;
+    }
+
+    private async Task InitializeAsync()
+    {
+        try
+        {
+            module = await JsRuntime.InvokeAsync<IJSObjectReference>("import", "./Components/Pages/SnakeGUI.razor.js");
+            if (disposed) return;
+            self = DotNetObjectReference.Create(this);
+            await module.InvokeVoidAsync("initialize", canvas, self);
+            if (disposed) return;
+            ready = true;
+            renderLoop = RefreshLoopAsync();
+            StateHasChanged();
+        }
+        catch (JSDisconnectedException) { }
+        catch (JSException ex)
+        {
+            if (!disposed) { message = "Could not initialize the arena: " + ex.Message; StateHasChanged(); }
         }
     }
 
-
-
-    [JSInvokable]
-    public void HandleKeyPress( string key )
+    private async Task ConnectAsync()
     {
-        // TODO: Once the client is connected and the handshake is complete,
-        //       invoke some controller method to send the appropriate command to the server
-
-
-        // TODO: Remove this, which is just here to show you what the 'key' string is for whatever key you pressed
-        Debug.WriteLine("key pressed: " + key);
+        if (!ready || InputsDisabled || disposed) return;
+        if (string.IsNullOrWhiteSpace(host) || string.IsNullOrWhiteSpace(playerName) || port < 1 || port > 65535)
+        {
+            message = "Enter a server, a valid port, and a player name.";
+            return;
+        }
+        busy = true;
+        generation++;
+        snapshot = null;
+        message = null;
+        connectionState = ConnectionState.Connecting;
+        try
+        {
+            await controller.ConnectAsync(host, playerName, port, stop.Token);
+            if (!disposed && module is not null) await module.InvokeVoidAsync("focus", canvas);
+        }
+        catch (OperationCanceledException) { }
+        catch (JSDisconnectedException) { }
+        catch (Exception ex) { if (!disposed) message = ex.Message; }
+        finally
+        {
+            if (!disposed)
+            {
+                connectionState = controller.State;
+                busy = false;
+            }
+        }
     }
 
+    private async Task DisconnectAsync()
+    {
+        if (busy || disposed) return;
+        busy = true;
+        generation++;
+        message = null;
+        connectionState = ConnectionState.Disconnecting;
+        try { await controller.DisconnectAsync(); }
+        catch (Exception ex) { if (!disposed) message = ex.Message; }
+        finally
+        {
+            if (!disposed)
+            {
+                snapshot = controller.GetSnapshot();
+                connectionState = controller.State;
+                busy = false;
+            }
+        }
+    }
+
+    private void ToggleCamera() => followPlayer = !followPlayer;
+
+    // The controller is the only code that sends movement requests.
+    [JSInvokable]
+    public async Task HandleKeyPress(string key)
+    {
+        if (disposed || busy || sending || controller.State != ConnectionState.Connected) return;
+        MovementDirection direction = key.ToLowerInvariant() switch
+        {
+            "w" or "arrowup" => MovementDirection.Up,
+            "s" or "arrowdown" => MovementDirection.Down,
+            "a" or "arrowleft" => MovementDirection.Left,
+            "d" or "arrowright" => MovementDirection.Right,
+            _ => MovementDirection.None,
+        };
+        if (direction == MovementDirection.None) return;
+        sending = true;
+        try { await controller.SendDirectionAsync(direction); }
+        finally { sending = false; }
+    }
+
+    // Poll a retained snapshot; TCP messages are not individual render frames.
+    private async Task RefreshLoopAsync()
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(33));
+        int tick = 0;
+        try
+        {
+            while (await timer.WaitForNextTickAsync(stop.Token))
+            {
+                await InvokeAsync(async () =>
+                {
+                    if (disposed || module is null) return;
+                    if (!busy) connectionState = controller.State;
+                    if (controller.ErrorMessage is string error) message = error;
+                    snapshot = controller.GetSnapshot();
+                    // Drain transient notifications even if a later update has cleared Died.
+                    var deaths = controller.DrainNotifications()
+                        .Where(n => n.Snake.Died && !n.Snake.Disconnected && n.Snake.Head.HasValue)
+                        .Select(n => new { id = n.Snake.Id, head = n.Snake.Head.GetValueOrDefault(), ageMs = Math.Max(0, (DateTimeOffset.UtcNow - n.ReceivedAt).TotalMilliseconds) })
+                        .ToArray();
+                    object? frame = snapshot is null ? null : new
+                    {
+                        size = snapshot.Size,
+                        playerId = snapshot.PlayerId,
+                        snakes = snapshot.Snakes.Values.ToArray(),
+                        walls = snapshot.Walls.Values.ToArray(),
+                        powerups = snapshot.Powerups.Values.ToArray(),
+                    };
+                    await module.InvokeVoidAsync("draw", canvas, frame, deaths, followPlayer, generation);
+                    // Canvas updates are frequent; the text HUD needs fewer rerenders.
+                    if (!disposed && ++tick % 4 == 0) StateHasChanged();
+                });
+            }
+        }
+        catch (OperationCanceledException) when (disposed || stop.IsCancellationRequested) { }
+        catch (JSDisconnectedException) { }
+        catch (JSException ex)
+        {
+            if (!disposed) await InvokeAsync(() => { ready = false; message = "Drawing failed: " + ex.Message; StateHasChanged(); });
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (disposed) return;
+        disposed = true;
+        stop.Cancel();
+        try
+        {
+            await controller.DisposeAsync();
+            if (initialization is not null) await initialization;
+            if (renderLoop is not null) await renderLoop;
+            if (module is not null)
+            {
+                try { await module.InvokeVoidAsync("dispose", canvas); }
+                catch (JSException) { }
+                finally { await module.DisposeAsync(); }
+            }
+        }
+        catch (JSDisconnectedException) { }
+        finally { self?.Dispose(); stop.Dispose(); }
+    }
 }
