@@ -222,33 +222,49 @@
         {
             while (await timer.WaitForNextTickAsync(stop.Token))
             {
-                await InvokeAsync(async () =>
+                try
                 {
-                    if (disposed || module is null) return;
-                    if (!busy) connectionState = controller.State;
-                    if (controller.ErrorMessage is string error) message = error;
-                    snapshot = controller.GetSnapshot();
-                    // Drain transient notifications even if a later update has cleared Died.
-                    var deaths = controller.DrainNotifications()
-                        .Where(n => n.Snake.Died && !n.Snake.Disconnected && n.Snake.Head.HasValue)
-                        .Select(n => new { id = n.Snake.Id, head = n.Snake.Head.GetValueOrDefault(), ageMs = Math.Max(0, (DateTimeOffset.UtcNow - n.ReceivedAt).TotalMilliseconds) })
-                        .ToArray();
-                    object? frame = snapshot is null ? null : new
+                    await InvokeAsync(async () =>
                     {
-                        size = snapshot.Size,
-                        playerId = snapshot.PlayerId,
-                        snakes = snapshot.Snakes.Values.ToArray(),
-                        walls = snapshot.Walls.Values.ToArray(),
-                        powerups = snapshot.Powerups.Values.ToArray(),
-                    };
-                    await module.InvokeVoidAsync("draw", canvas, frame, deaths, followPlayer, generation);
-                    // Canvas updates are frequent; the text HUD needs fewer rerenders.
-                    if (!disposed && ++tick % 4 == 0) StateHasChanged();
-                });
+                        if (disposed || module is null) return;
+                        if (!busy) connectionState = controller.State;
+                        if (controller.ErrorMessage is string error) message = error;
+                        snapshot = controller.GetSnapshot();
+                        // Drain transient notifications even if a later update has cleared Died.
+                        var deaths = controller.DrainNotifications()
+                            .Where(n => n.Snake.Died && !n.Snake.Disconnected && n.Snake.Head.HasValue)
+                            .Select(n => new { id = n.Snake.Id, head = n.Snake.Head.GetValueOrDefault(), ageMs = Math.Max(0, (DateTimeOffset.UtcNow - n.ReceivedAt).TotalMilliseconds) })
+                            .ToArray();
+                        object? frame = snapshot is null ? null : new
+                        {
+                            size = snapshot.Size,
+                            playerId = snapshot.PlayerId,
+                            snakes = snapshot.Snakes.Values.ToArray(),
+                            walls = snapshot.Walls.Values.ToArray(),
+                            powerups = snapshot.Powerups.Values.ToArray(),
+                        };
+                        // A disconnect can lose the reply to an already dispatched draw.
+                        // Bound that wait and cancel it immediately when this view is disposed.
+                        using var drawCancellation = CancellationTokenSource.CreateLinkedTokenSource(stop.Token);
+                        drawCancellation.CancelAfter(TimeSpan.FromSeconds(5));
+                        await module.InvokeVoidAsync("draw", drawCancellation.Token, canvas, frame, deaths, followPlayer, generation);
+                        // Canvas updates are frequent; the text HUD needs fewer rerenders.
+                        if (!disposed && ++tick % 4 == 0) StateHasChanged();
+                    });
+                }
+                catch (JSDisconnectedException)
+                {
+                    // Keep this loop and the existing game session alive while Blazor reconnects.
+                    await Task.Delay(250, stop.Token);
+                }
+                catch (OperationCanceledException) when (!stop.IsCancellationRequested)
+                {
+                    // Retry with a fresh snapshot after an unanswered draw times out.
+                    await Task.Delay(250, stop.Token);
+                }
             }
         }
         catch (OperationCanceledException) when (disposed || stop.IsCancellationRequested) { }
-        catch (JSDisconnectedException) { }
         catch (JSException ex)
         {
             if (!disposed) await InvokeAsync(() => { ready = false; message = "Drawing failed: " + ex.Message; StateHasChanged(); });
