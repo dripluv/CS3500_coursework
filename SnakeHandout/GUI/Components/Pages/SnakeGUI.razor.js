@@ -76,7 +76,7 @@ function drawSnake(ctx, snake, size, playerId, scale) {
     ctx.font = `600 ${15 / scale}px system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
-    const label = `${snake.name} · ${snake.score}`;
+    const label = snake.name;
     ctx.lineWidth = 3 / scale;
     ctx.strokeStyle = '#101820';
     ctx.strokeText(label, head.X, head.Y - 12 / scale);

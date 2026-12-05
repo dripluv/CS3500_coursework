@@ -8,15 +8,6 @@
 <PageTitle>Snake Arena</PageTitle>
 
 <section class="snake-shell">
-    <header class="arena-header">
-        <div>
-            <p class="eyebrow">MULTIPLAYER / CS 3500</p>
-            <h1>Snake Arena</h1>
-            <p class="muted">Collect food. Avoid collisions. Climb the leaderboard.</p>
-        </div>
-        <a href="/" class="arena-link">About</a>
-    </header>
-
     <div class="connection-panel">
         <label>Server <input @bind="host" disabled="@InputsDisabled" placeholder="127.0.0.1" /></label>
         <label>Port <input type="number" min="1" max="65535" @bind="port" disabled="@InputsDisabled" /></label>
@@ -31,6 +22,7 @@
         {
             <span>Player #@snapshot.PlayerId · World @snapshot.Size × @snapshot.Size</span>
         }
+        <a href="/" class="arena-link">About</a>
     </div>
     @if (!string.IsNullOrEmpty(message))
     {
@@ -40,26 +32,27 @@
     <div class="arena-grid">
         <div class="arena-main">
             <div class="arena-toolbar">
-                <span>LIVE ARENA</span>
                 <button @onclick="ToggleCamera">@(followPlayer ? "Show full map" : "Follow player")</button>
             </div>
-            <div class="canvas-wrap">
-                <canvas @ref="canvas" width="1000" height="1000" tabindex="0" aria-label="Snake game arena. Use WASD or arrow keys to move."></canvas>
-                @if (connectionState != ConnectionState.Connected)
-                {
-                    <div class="arena-overlay">
-                        <strong>@(connectionState == ConnectionState.Connecting ? "Connecting…" : "Ready to play?")</strong>
-                        <span>Connect to a Snake server to enter the arena.</span>
-                    </div>
-                }
-                else if (snapshot?.Player is null)
-                {
-                    <div class="arena-overlay"><strong>Waiting for player data…</strong></div>
-                }
-                else if (snapshot.Player.Alive == false)
-                {
-                    <div class="arena-overlay death"><strong>Snake down!</strong><span>Waiting for the server to respawn you.</span></div>
-                }
+            <div class="canvas-stage">
+                <div class="canvas-wrap">
+                    <canvas @ref="canvas" width="1000" height="1000" tabindex="0" aria-label="Snake game arena. Use WASD or arrow keys to move."></canvas>
+                    @if (connectionState != ConnectionState.Connected)
+                    {
+                        <div class="arena-overlay">
+                            <strong>@(connectionState == ConnectionState.Connecting ? "Connecting…" : "Ready to play?")</strong>
+                            <span>Connect to a Snake server to enter the arena.</span>
+                        </div>
+                    }
+                    else if (snapshot?.Player is null)
+                    {
+                        <div class="arena-overlay"><strong>Waiting for player data…</strong></div>
+                    }
+                    else if (snapshot.Player.Alive == false)
+                    {
+                        <div class="arena-overlay death"><strong>Snake down!</strong><span>Waiting for the server to respawn you.</span></div>
+                    }
+                </div>
             </div>
             <p class="controls-hint">Click the arena to focus. Move with <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or the arrow keys.</p>
         </div>
