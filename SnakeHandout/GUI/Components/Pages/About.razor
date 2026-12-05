@@ -2,25 +2,60 @@
 
 <PageTitle>About Snake Arena</PageTitle>
 
-<h1>About Snake Arena</h1>
-<p>CS 3500 · PS9 Checkpoint 2 · Multiplayer Snake client</p>
-<p><a href="/snake">Open the game</a></p>
+<h1>About</h1>
 
-<h2>Design decisions</h2>
-<p>We use C# and Blazor Interactive Server, organized according to MVC. The Model retains the latest server entities and provides read-only snapshots. The GameController handles connection, handshake, JSON parsing, and direction requests using the PS8 NetworkConnection class. The View reads snapshots and uses a canvas to display them. JavaScript handles canvas drawing and focused keyboard input only.</p>
-<p>The server is authoritative for movement, growth, scoring, collisions, and respawn. The client does not predict turns or create food. Because the protocol has no frame delimiter, the View periodically draws the latest retained state instead of assuming that a TCP read represents one frame.</p>
-<p>The arena uses a stone courtyard style with AI-generated paving and masonry textures. Textures are loaded asynchronously and cached at drawing size; a solid-color fallback keeps the arena visible if an image cannot load. Floor textures follow world coordinates, and wall tiles retain their server-defined 50-by-50 footprint. This styling changes presentation only.</p>
+<p>Snake Arena is a multiplayer Snake client. Collect gold food, avoid walls and snake bodies, and compete for the highest score on the live leaderboard.</p>
 
-<h2>Features implemented in the source</h2>
+<h2>Tutorial</h2>
+<ol>
+    <li><strong>Start a server.</strong> Run the supplied Snake server, or get the address and port of a server you can join. If the game server and Blazor app run on your computer, use <code>127.0.0.1</code> and the default port <code>11000</code>.</li>
+    <li><strong>Join the game.</strong> Select <strong>Game</strong> in the sidebar. Enter the <strong>Server</strong>, <strong>Port</strong>, and <strong>Player name</strong>, then click <strong>Connect</strong>. The status changes to <strong>Connected</strong> and shows your player ID and the world size.</li>
+    <li><strong>Steer your snake.</strong> Your snake is green. Click inside the arena to give it keyboard focus, then use <strong>W / A / S / D</strong> or the <strong>arrow keys</strong> to turn up, left, down, or right. Movement continues after you release a key. Collect the glowing gold diamonds and avoid collisions.</li>
+    <li><strong>Read your score.</strong> <strong>Your Score</strong> shows your current server-reported score. The <strong>Leaderboard</strong> lists players from highest to lowest score, marks your row with <strong>(You)</strong>, and shows each player's alive or respawning state. Names appear above snake heads; scores stay in the side panels.</li>
+    <li><strong>Change your view.</strong> The camera follows your snake within the world boundaries. Click <strong>Show full map</strong> to see the whole arena, then <strong>Follow player</strong> to return. Click the arena again after using a button to restore keyboard focus.</li>
+    <li><strong>Keep playing after a death.</strong> A particle burst marks the death, and <strong>Snake down!</strong> appears when your own snake dies. Stay connected: the server respawns your snake, and the game view returns automatically.</li>
+    <li><strong>Leave or change players.</strong> Click <strong>Disconnect</strong> before changing the address or player name, then reconnect to join a new session. Leaving the Game page also ends your connection.</li>
+</ol>
+<p>To play together, have other players connect to the same server and port. Other snakes may be outside your follow-camera view; use the full map to locate them. On a smaller window, use the page and arena scrollbars to reach the full board and score panels.</p>
+
+<h2>Features</h2>
 <ul>
-    <li>Configurable server, port, and player name, with connect/disconnect controls and connection status.</li>
-    <li>WASD and arrow-key controls when the arena has focus.</li>
-    <li>Server-reported snakes, walls, food, names, scores, and a live leaderboard.</li>
-    <li>A distinct green local snake, a follow camera, and a full-map view.</li>
-    <li>Visual death particles from server death notifications, with a waiting-for-respawn message.</li>
-    <li>Boundary-aware snake drawing, responsive styling, and cleanup of the view's network and keyboard resources.</li>
+    <li><strong>Connection controls and feedback:</strong> configurable server, port, and name; input validation; connect/disconnect controls; connection states and error messages; player ID and world dimensions after joining.</li>
+    <li><strong>Multiplayer world:</strong> live snakes, walls, and food from the server, including player arrivals, departures, deaths, and respawns.</li>
+    <li><strong>Player identification:</strong> a green local snake, a consistent color palette for other players, directional eyes, and outlined name labels that stay readable in both camera modes.</li>
+    <li><strong>Scores and ranking:</strong> a dedicated personal score panel, an online player count, and a live leaderboard with local-player highlighting and alive/respawning labels. Equal scores use player ID for a stable ordering.</li>
+    <li><strong>Focused keyboard controls:</strong> WASD and arrow-key input inside the arena, automatic focus after connecting, and a visible focus border.</li>
+    <li><strong>Two camera modes:</strong> a bounded follow camera for normal play and a full-world overview that can be switched during a match.</li>
+    <li><strong>Lifecycle feedback:</strong> connection and waiting-for-data overlays, colored death particles, a local death overlay, and automatic display of server respawns.</li>
+    <li><strong>Stone courtyard art:</strong> textured slate paving, lighter stone walls with edge shading, and glowing gold food. The ground stays anchored to the world as the camera moves.</li>
+    <li><strong>Boundary-aware drawing:</strong> snake bodies split at detected opposite-edge wraps, with rounded endpoints instead of a line across the arena.</li>
+    <li><strong>Recovery and cleanup:</strong> drawing resumes after a brief browser connection interruption when the Blazor session is recovered. Game-server connections can be re-established with Connect. Leaving the game releases its network connection, drawing loop, and keyboard listeners.</li>
+    <li><strong>Readable presentation:</strong> a fixed 1000-by-1000 arena, light control and score panels, and connection controls and side panels that rearrange on narrower screens.</li>
 </ul>
 
-<h2>Testing and limitations</h2>
-<p>The current view has been implemented against the Checkpoint 1 protocol. Full .NET build and live multiplayer testing must be completed before submission; the behavior listed above is not a claim that those tests have passed. Boundary-wrap rendering uses a near-edge discontinuity heuristic, which should be checked on a server without border walls. No respawn countdown is invented because the server controls its timing.</p>
-<p>Development used AI assistance as permitted by the assignment. Keep the development conversation and update this page with actual test results and any known issues before submitting.</p>
+<h2>Design decisions</h2>
+<h3>C#, Blazor, and MVC</h3>
+<p>The client uses C# and Blazor Interactive Server, with separate responsibilities for the Model, Controller, and View:</p>
+<ul>
+    <li><strong>Model:</strong> <code>World</code> stores the latest snakes, walls, and food by server ID. Updates are synchronized, and the View reads independent, read-only snapshots. Disconnected snakes and consumed food are removed; dead players remain available for the respawn display.</li>
+    <li><strong>Controller:</strong> <code>GameController</code> reuses our PS8 <code>NetworkConnection</code> class for line-based communication. It handles the player-name handshake, player ID and world size, JSON entity updates, direction requests, connection timeouts, and session cleanup. Receiving runs in the background, and outgoing writes are serialized.</li>
+    <li><strong>View:</strong> Blazor manages the connection form, status, scores, leaderboard, and overlays. JavaScript draws the Canvas and forwards focused keyboard input to C#. Each Game page owns its own controller and connection.</li>
+</ul>
+
+<h3>Server responsibility and updates</h3>
+<p>The server determines movement, growth, collisions, food, scores, and respawn timing. The client sends direction requests and presents the state it receives. Since the protocol sends individual entity lines without a complete-frame marker, the View draws the latest retained snapshot on a 33 ms timer. The text panels update less often to reduce page rerendering. Short-lived death notifications are queued separately so a later state update does not erase the animation event.</p>
+
+<h3>Visual clarity and rendering</h3>
+<p>The 1000-by-1000 Canvas preserves the example client's display size. Snake bodies use a 10-unit stroke and walls use 50-by-50 world-space tiles; the full-map view scales the world uniformly. Names are outlined and keep a consistent on-screen text size across camera modes, while scores are grouped in the side panels to keep the arena uncluttered.</p>
+<p>Floor and wall images load asynchronously. The renderer prepares a reusable floor pattern and wall tile once, then reuses them across frames. World-space texture placement keeps the paving stationary as the camera moves. Solid-color floor and wall fallbacks preserve a usable view if an image is unavailable.</p>
+
+<h2>Current limitations</h2>
+<ul>
+    <li>A compatible Snake server must be running and reachable. Other players appear when they join that server.</li>
+    <li>A lost game-server connection requires clicking <strong>Connect</strong> again once the server is available. Browser connection recovery and game-server reconnection are separate.</li>
+    <li>Scores and rankings reflect the current server session; the client does not save match history.</li>
+    <li>Controls are designed for a keyboard. The fixed-size board uses scrolling on smaller windows.</li>
+</ul>
+
+<h2>Artwork and AI assistance</h2>
+<p>AI assistance was used during development and to generate the courtyard paving and stone-wall textures.</p>
