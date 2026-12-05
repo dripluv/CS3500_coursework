@@ -9,6 +9,7 @@
 <h2>Design decisions</h2>
 <p>We use C# and Blazor Interactive Server, organized according to MVC. The Model retains the latest server entities and provides read-only snapshots. The GameController handles connection, handshake, JSON parsing, and direction requests using the PS8 NetworkConnection class. The View reads snapshots and uses a canvas to display them. JavaScript handles canvas drawing and focused keyboard input only.</p>
 <p>The server is authoritative for movement, growth, scoring, collisions, and respawn. The client does not predict turns or create food. Because the protocol has no frame delimiter, the View periodically draws the latest retained state instead of assuming that a TCP read represents one frame.</p>
+<p>The arena uses a stone courtyard style with AI-generated paving and masonry textures. Textures are loaded asynchronously and cached at drawing size; a solid-color fallback keeps the arena visible if an image cannot load. Floor textures follow world coordinates, and wall tiles retain their server-defined 50-by-50 footprint. This styling changes presentation only.</p>
 
 <h2>Features implemented in the source</h2>
 <ul>

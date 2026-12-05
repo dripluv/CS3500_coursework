@@ -3,6 +3,43 @@ const arenas = new WeakMap();
 const palette = ['#60a5fa', '#f472b6', '#fbbf24', '#a78bfa', '#22d3ee', '#fb923c'];
 const controls = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright']);
 const duration = 650;
+const floorTexture = loadTexture('courtyard-floor-v1.png');
+const wallTexture = loadTexture('courtyard-wall-v1.png');
+let wallTile = null;
+
+function loadTexture(fileName) {
+    const image = new Image();
+    image.decoding = 'async';
+    image.src = new URL(`../../images/courtyard/${fileName}`, import.meta.url).href;
+    return image;
+}
+
+// Prepare small reusable textures once; image loading never blocks gameplay.
+function floorPattern(state) {
+    if (!state.floorPattern && floorTexture.complete && floorTexture.naturalWidth > 0) {
+        const tile = document.createElement('canvas');
+        tile.width = tile.height = 512;
+        tile.getContext('2d').drawImage(floorTexture, 0, 0, 512, 512);
+        state.floorPattern = state.context.createPattern(tile, 'repeat');
+    }
+    return state.floorPattern;
+}
+
+function stoneWallTile() {
+    if (!wallTile && wallTexture.complete && wallTexture.naturalWidth > 0) {
+        wallTile = document.createElement('canvas');
+        wallTile.width = wallTile.height = 100;
+        const ctx = wallTile.getContext('2d');
+        ctx.drawImage(wallTexture, 0, 0, 100, 100);
+        ctx.fillStyle = '#ffffff24';
+        ctx.fillRect(0, 0, 100, 2);
+        ctx.fillRect(0, 0, 2, 100);
+        ctx.fillStyle = '#18202138';
+        ctx.fillRect(0, 98, 100, 2);
+        ctx.fillRect(98, 0, 2, 100);
+    }
+    return wallTile;
+}
 
 export function initialize(canvas, dotNet) {
     dispose(canvas);
@@ -16,7 +53,7 @@ export function initialize(canvas, dotNet) {
     canvas.addEventListener('keydown', onKey);
     const onClick = () => focus(canvas);
     canvas.addEventListener('pointerdown', onClick);
-    arenas.set(canvas, { context, onKey, onClick, particles: [], generation: null });
+    arenas.set(canvas, { context, onKey, onClick, particles: [], generation: null, floorPattern: null });
     draw(canvas, null, [], true, 0);
 }
 
@@ -112,18 +149,14 @@ export function draw(canvas, frame, deaths, followPlayer, generation) {
     ctx.scale(scale, scale);
     ctx.translate(-cx, -cy);
     ctx.beginPath(); ctx.rect(-half, -half, size, size); ctx.clip();
-    ctx.fillStyle = '#101e2a'; ctx.fillRect(-half, -half, size, size);
-    // Only draw grid lines within the visible camera region.
-    ctx.strokeStyle = '#1d3040'; ctx.lineWidth = 0.7 / scale;
-    ctx.beginPath();
     const left = Math.max(-half, cx - viewSize / 2), right = Math.min(half, cx + viewSize / 2);
     const top = Math.max(-half, cy - viewSize / 2), bottom = Math.min(half, cy + viewSize / 2);
-    const step = Math.max(50, Math.ceil(viewSize / 5000) * 50);
-    for (let x = Math.ceil(left / step) * step; x <= right; x += step) { ctx.moveTo(x, top); ctx.lineTo(x, bottom); }
-    for (let y = Math.ceil(top / step) * step; y <= bottom; y += step) { ctx.moveTo(left, y); ctx.lineTo(right, y); }
-    ctx.stroke();
+    // The pattern is anchored to world coordinates, so it follows the camera naturally.
+    ctx.fillStyle = floorPattern(state) ?? '#4b5559';
+    ctx.fillRect(left, top, right - left, bottom - top);
 
     // A wall record is a line of 50x50 square tiles, including both endpoints.
+    const stone = stoneWallTile();
     for (const wall of walls) {
         const dx = wall.p2.X - wall.p1.X, dy = wall.p2.Y - wall.p1.Y;
         const count = Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 50);
@@ -131,8 +164,13 @@ export function draw(canvas, frame, deaths, followPlayer, generation) {
             const fraction = count === 0 ? 0 : i / count;
             const x = wall.p1.X + dx * fraction, y = wall.p1.Y + dy * fraction;
             if (x < left - 25 || x > right + 25 || y < top - 25 || y > bottom + 25) continue;
-            ctx.fillStyle = '#425569'; ctx.fillRect(x - 25, y - 25, 50, 50);
-            ctx.strokeStyle = '#65788b'; ctx.lineWidth = 1; ctx.strokeRect(x - 24, y - 24, 48, 48);
+            if (stone) {
+                ctx.drawImage(stone, x - 25, y - 25, 50, 50);
+            } else {
+                // Keep walls visible while the texture loads, or if an asset is unavailable.
+                ctx.fillStyle = '#969b92'; ctx.fillRect(x - 25, y - 25, 50, 50);
+                ctx.strokeStyle = '#616b64'; ctx.lineWidth = 1; ctx.strokeRect(x - 24, y - 24, 48, 48);
+            }
         }
     }
     for (const item of powerups) {
