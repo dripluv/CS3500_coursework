@@ -3,7 +3,6 @@
 .muted, .controls-hint { font-size: .88rem; margin: 6px 0 0; }
 .muted { color: #64748b; }
 .controls-hint { color: #475569; }
-.arena-link { color: #087f40; margin-left: auto; }
 .connection-panel { display: grid; grid-template-columns: minmax(120px, 1.4fr) minmax(75px, .6fr) minmax(120px, 1fr) auto auto; align-items: end; gap: 10px; }
 .connection-panel label { display: grid; gap: 5px; font-size: .78rem; color: #334155; min-width: 0; }
 .snake-shell input, .snake-shell button { border: 1px solid #cbd5e1; border-radius: 7px; background: #eaf0f6; color: #334155; padding: 9px 12px; min-height: 40px; }
