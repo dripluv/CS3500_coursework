@@ -30,6 +30,9 @@ public sealed record Snake
     /// <summary>Gets the score reported by the server.</summary>
     [JsonPropertyName("score")]
     public required int Score { get; init; }
+    
+    [JsonIgnore]
+    public int MaxScore { get; set; }
 
     /// <summary>Gets the transient death notification, not the ongoing dead state.</summary>
     [JsonPropertyName("died")]
