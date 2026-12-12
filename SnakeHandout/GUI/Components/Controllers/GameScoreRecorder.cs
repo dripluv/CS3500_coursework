@@ -6,7 +6,7 @@ namespace GUI.Components.Controllers;
 public class GameScoreRecorder
 {
     private const string ConnectionString =
-        "server=YOUR_SERVER;database=u1516234;user=YOUR_USERNAME;password=YOUR_PASSWORD;";
+        "server=atr.eng.utah.edu;port=3306;database=u1516234;user=u1516234;password=W20040430qz;";
 
     public int StartGame()
     {

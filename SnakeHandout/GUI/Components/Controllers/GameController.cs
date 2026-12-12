@@ -14,6 +14,7 @@ namespace GUI.Components.Controllers;
 public sealed class GameController : IAsyncDisposable
 {
     private const int MaximumNotifications = 256;
+    private readonly GameScoreRecorder scoreRecorder = new();
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         RespectNullableAnnotations = true,
@@ -242,7 +243,10 @@ public sealed class GameController : IAsyncDisposable
                     throw new TimeoutException("The server did not complete the connection and handshake in time.", ex);
                 }
             }
-
+            
+            active.StopToken.ThrowIfCancellationRequested();
+            active.GameId = scoreRecorder.StartGame();
+            
             lock (sync)
             {
                 active.StopToken.ThrowIfCancellationRequested();
@@ -271,7 +275,20 @@ public sealed class GameController : IAsyncDisposable
                 try { active.Connection?.Dispose(); }
                 catch (Exception ex) when (ex is IOException or SocketException or InvalidOperationException) { }
             }
-
+            if (active.GameId is int gameId)
+            {
+                try
+                {
+                    scoreRecorder.EndGame(gameId);
+                }
+                catch (Exception ex)
+                {
+                    lock (sync)
+                    {
+                        active.Failure ??= ex;
+                    }
+                }
+            }
             lock (sync)
             {
                 bool canceled = active.DisconnectRequested ||
@@ -308,21 +325,46 @@ public sealed class GameController : IAsyncDisposable
             throw new InvalidDataException("Expected exactly one entity key: snake, wall, or power.");
         }
 
+        
         if (isSnake)
         {
             Snake snake = root.Deserialize<Snake>(JsonOptions)!;
+            if (active.GameId is int gameId)
+            {
+                if (!active.MaxScores.TryGetValue(snake.Id, out int maxScore))
+                {
+                    scoreRecorder.AddPlayer(
+                        gameId, snake.Id, snake.Name, snake.Score);
+                    maxScore = snake.Score;
+                    active.MaxScores.Add(snake.Id, maxScore);
+                }
+                else if (snake.Score > maxScore)
+                {
+                    scoreRecorder.UpdateMaxScore(gameId, snake.Id, snake.Score);
+                    maxScore = snake.Score;
+                    active.MaxScores[snake.Id] = maxScore;
+                }
+                if (snake.Disconnected)
+                {
+                    scoreRecorder.SetLeaveTime(gameId, snake.Id);
+                }
+                snake = snake with { MaxScore = maxScore };
+            }
             world.Update(snake);
             if (snake.Died || snake.Joined || snake.Disconnected)
             {
                 var notification = new SnakeNotification(
-                    snake with { Body = Array.AsReadOnly(snake.Body.ToArray()) }, DateTimeOffset.UtcNow);
+                    snake with { Body = Array.AsReadOnly(snake.Body.ToArray()) },
+                    DateTimeOffset.UtcNow);
                 lock (sync)
                 {
                     if (active.Notifications.Count == MaximumNotifications) active.Notifications.Dequeue();
+
                     active.Notifications.Enqueue(notification);
                 }
             }
         }
+
         else if (isWall)
         {
             world.Update(root.Deserialize<Wall>(JsonOptions)!);
@@ -386,6 +428,8 @@ public sealed class GameController : IAsyncDisposable
         public Task Worker { get; set; } = Task.CompletedTask;
         public NetworkConnection? Connection { get; set; }
         public World? World { get; set; }
+        public int? GameId { get; set; }
+        public Dictionary<int, int> MaxScores { get; } = new();
         public bool DisconnectRequested { get; set; }
         public Exception? Failure { get; set; }
         public Queue<SnakeNotification> Notifications { get; } = new();
