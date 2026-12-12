@@ -348,7 +348,7 @@ public sealed class GameController : IAsyncDisposable
                 {
                     scoreRecorder.SetLeaveTime(gameId, snake.Id);
                 }
-                snake = snake with { MaxScore = maxScore };
+                snake.MaxScore = maxScore;
             }
             world.Update(snake);
             if (snake.Died || snake.Joined || snake.Disconnected)
