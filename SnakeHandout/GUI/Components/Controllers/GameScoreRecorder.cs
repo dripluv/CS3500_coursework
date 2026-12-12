@@ -8,7 +8,7 @@ public class GameScoreRecorder
     private const string ConnectionString =
         "server=atr.eng.utah.edu;port=3306;database=u1516234;user=u1516234;password=W20040430qz;";
 
-    public int StartGame()
+    public int StartGame(DateTime startTime)
     {
         using (MySqlConnection connection = new MySqlConnection(ConnectionString))
         {
@@ -17,7 +17,7 @@ public class GameScoreRecorder
             using (MySqlCommand command = connection.CreateCommand())
             {
                 command.CommandText = "INSERT INTO Games (StartTime) VALUES (@startTime)";
-                command.Parameters.AddWithValue("@startTime", DateTime.Now);
+                command.Parameters.AddWithValue("@startTime", startTime);
                 command.ExecuteNonQuery();
             }
 

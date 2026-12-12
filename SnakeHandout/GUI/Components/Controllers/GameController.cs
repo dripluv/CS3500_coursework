@@ -220,6 +220,7 @@ public sealed class GameController : IAsyncDisposable
         try
         {
             World world;
+            DateTime startTime;
             using (var startup = CancellationTokenSource.CreateLinkedTokenSource(active.StopToken, callerToken))
             {
                 startup.CancelAfter(connectionTimeout);
@@ -227,6 +228,7 @@ public sealed class GameController : IAsyncDisposable
                 try
                 {
                     await active.Client.ConnectAsync(host, port, startup.Token).ConfigureAwait(false);
+                    startTime = DateTime.Now;
                     active.Client.NoDelay = true;
                     active.Client.SendTimeout = 2000;
                     active.Connection = new NetworkConnection(active.Client);
@@ -245,7 +247,7 @@ public sealed class GameController : IAsyncDisposable
             }
             
             active.StopToken.ThrowIfCancellationRequested();
-            active.GameId = scoreRecorder.StartGame();
+            active.GameId = scoreRecorder.StartGame(startTime);
             
             lock (sync)
             {
@@ -275,8 +277,9 @@ public sealed class GameController : IAsyncDisposable
                 try { active.Connection?.Dispose(); }
                 catch (Exception ex) when (ex is IOException or SocketException or InvalidOperationException) { }
             }
-            if (active.GameId is int gameId)
+            if (active.GameId.HasValue)
             {
+                int gameId = active.GameId.Value;
                 try
                 {
                     scoreRecorder.EndGame(gameId);
@@ -329,8 +332,9 @@ public sealed class GameController : IAsyncDisposable
         if (isSnake)
         {
             Snake snake = root.Deserialize<Snake>(JsonOptions)!;
-            if (active.GameId is int gameId)
+            if (active.GameId.HasValue)
             {
+                int gameId = active.GameId.Value;
                 if (!active.MaxScores.TryGetValue(snake.Id, out int maxScore))
                 {
                     scoreRecorder.AddPlayer(

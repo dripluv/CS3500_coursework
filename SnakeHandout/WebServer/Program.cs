@@ -93,10 +93,9 @@ public static class WebServer
                                 int maxScore = Convert.ToInt32(dbReader["MaxScore"]);
                                 string enterTime = Convert.ToDateTime(dbReader["EnterTime"]).ToString();
 
-                                int leaveColumn = dbReader.GetOrdinal("LeaveTime");
-                                string leaveTime = dbReader.IsDBNull(leaveColumn)
+                                string leaveTime = dbReader["LeaveTime"] == DBNull.Value
                                     ? "Still Playing"
-                                    : dbReader.GetDateTime(leaveColumn).ToString();
+                                    : Convert.ToDateTime(dbReader["LeaveTime"]).ToString();
 
                                 html += $"<tr><td>{playerId}</td>" +
                                         $"<td>{name}</td>" +
@@ -135,12 +134,11 @@ public static class WebServer
                         {
                             while (dbReader.Read())
                             {
-                                int listedGameId = dbReader.GetInt32(dbReader.GetOrdinal("GameID"));
-                                string startTime = dbReader.GetDateTime(dbReader.GetOrdinal("StartTime")).ToString();
-                                int endTimeColumn = dbReader.GetOrdinal("EndTime");
-                                string endTime = dbReader.IsDBNull(endTimeColumn)
+                                int listedGameId = Convert.ToInt32(dbReader["GameID"]);
+                                string startTime = Convert.ToDateTime(dbReader["StartTime"]).ToString();
+                                string endTime = dbReader["EndTime"] == DBNull.Value
                                     ? "In Progress"
-                                    : dbReader.GetDateTime(endTimeColumn).ToString();
+                                    : Convert.ToDateTime(dbReader["EndTime"]).ToString();
                                 html += $"<tr><td><a href=\"/games?gid={listedGameId}\">{listedGameId}</a></td>" + $"<td>{startTime}</td><td>{endTime}</td></tr>\r\n";
                             }
                         }
