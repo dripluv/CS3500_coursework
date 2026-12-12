@@ -3,11 +3,21 @@ using MySql.Data.MySqlClient;
 
 namespace GUI.Components.Controllers;
 
+/// <summary>
+/// Stores game sessions and player scores in the database.
+/// </summary>
 public class GameScoreRecorder
 {
-    private const string ConnectionString =
-        "server=atr.eng.utah.edu;port=3306;database=u1516234;user=u1516234;password=W20040430qz;";
+    /// <summary>
+    /// Connection string for the database.
+    /// </summary>
+    private const string ConnectionString = "server=atr.eng.utah.edu;port=3306;database=u1516234;user=u1516234;password=W20040430qz;";
 
+    /// <summary>
+    /// Creates a new game record.
+    /// </summary>
+    /// <param name="startTime">The time the client connected</param>
+    /// <returns>The new game id.</returns>
     public int StartGame(DateTime startTime)
     {
         using (MySqlConnection connection = new MySqlConnection(ConnectionString))
@@ -33,6 +43,13 @@ public class GameScoreRecorder
         }
     }
 
+    /// <summary>
+    /// Adds a player when first seen in the game.
+    /// </summary>
+    /// <param name="gameId">The game id.</param>
+    /// <param name="playerId">The player id from the server.</param>
+    /// <param name="name">the player's name.</param>
+    /// <param name="score">the player's score</param>
     public void AddPlayer(int gameId, int playerId, string name, int score)
     {
         using (MySqlConnection connection = new MySqlConnection(ConnectionString))
@@ -53,6 +70,12 @@ public class GameScoreRecorder
         }
     }
 
+    /// <summary>
+    /// Updates the player's maximum score.
+    /// </summary>
+    /// <param name="gameId">The game id.</param>
+    /// <param name="playerId">The player id.</param>
+    /// <param name="score">The new maximum score.</param>
     public void UpdateMaxScore(int gameId, int playerId, int score)
     {
         using (MySqlConnection connection = new MySqlConnection(ConnectionString))
@@ -70,6 +93,11 @@ public class GameScoreRecorder
         }
     }
 
+    /// <summary>
+    /// Records leave time if no leave time is set.
+    /// </summary>
+    /// <param name="gameId">The game id.</param>
+    /// <param name="playerId">The player id.</param>
     public void SetLeaveTime(int gameId, int playerId)
     {
         using (MySqlConnection connection = new MySqlConnection(ConnectionString))
@@ -88,6 +116,10 @@ public class GameScoreRecorder
         }
     }
 
+    /// <summary>
+    /// Ends the game and records leave time for players.
+    /// </summary>
+    /// <param name="gameId">The game id.</param>
     public void EndGame(int gameId)
     {
         using (MySqlConnection connection = new MySqlConnection(ConnectionString))

@@ -5,29 +5,51 @@ using Networking;
 
 namespace WebServer;
 
-/// <summary>Displays recorded Snake games using the networking library.</summary>
+/// <summary>
+/// Displays recorded Snake games using the networking library.
+/// </summary>
 public static class WebServer
 {
+    /// <summary>
+    /// The port used by the server.
+    /// </summary>
     private const int Port = 80;
+    
+    /// <summary>
+    /// Connection string for the database
+    /// </summary>
     private const string ConnectionString = "server=atr.eng.utah.edu;port=3306;database=u1516234;user=u1516234;password=W20040430qz;";
-
-    // Content-Length and the final blank line are added for each response.
+    
+    /// <summary>
+    /// HTTP headers for successful response.
+    /// </summary>
     private const string HttpOkHeader =
         "HTTP/1.1 200 OK\r\n" +
         "Connection: close\r\n" +
         "Content-Type: text/html; charset=UTF-8\r\n";
 
+    /// <summary>
+    /// HTTP header for 404 response.
+    /// </summary>
     private const string HttpBadHeader =
         "HTTP/1.1 404 Not Found\r\n" +
         "Connection: close\r\n" +
         "Content-Type: text/html; charset=UTF-8\r\n";
 
+    /// <summary>
+    /// Starts the web server.
+    /// </summary>
+    /// <param name="args"></param>
     public static void Main(string[] args)
     {
         Console.WriteLine($"Web server is running at http://localhost:{Port}/");
         Server.StartServer(HandleHttpConnection, Port);
     }
 
+    /// <summary>
+    /// Reads an HTTP request and sends the matching HTML page.
+    /// </summary>
+    /// <param name="client">The network connection.</param>
     private static void HandleHttpConnection(NetworkConnection client)
     {
         try
@@ -41,9 +63,15 @@ public static class WebServer
             string[] requestParts = request.Split(' ');
             string requestTarget = requestParts[1];
             string path = requestTarget.Split('?')[0];
-            string query = requestTarget.Contains('?')
-                ? requestTarget.Split('?')[1]
-                : "";
+            string query;
+            if (requestTarget.Contains('?'))
+            {
+                query = requestTarget.Split('?')[1];
+            }
+            else
+            {
+                query = "";
+            }
 
             int? gameId = null;
             foreach (string parameter in query.Split('&'))
@@ -76,7 +104,6 @@ public static class WebServer
                     connection.Open();
                     using (MySqlCommand command = connection.CreateCommand())
                     {
-                        // gameId is an integer validated by int.TryParse above.
                         command.CommandText =
                             "SELECT PlayerID, Name, MaxScore, EnterTime, LeaveTime " +
                             $"FROM Players WHERE GameID = {gameId.Value} " +
@@ -88,14 +115,19 @@ public static class WebServer
                             {
                                 hasPlayers = true;
                                 int playerId = Convert.ToInt32(dbReader["PlayerID"]);
-                                string name = WebUtility.HtmlEncode(
-                                    Convert.ToString(dbReader["Name"]) ?? "");
+                                string name = WebUtility.HtmlEncode(Convert.ToString(dbReader["Name"]) ?? "");
                                 int maxScore = Convert.ToInt32(dbReader["MaxScore"]);
                                 string enterTime = Convert.ToDateTime(dbReader["EnterTime"]).ToString();
 
-                                string leaveTime = dbReader["LeaveTime"] == DBNull.Value
-                                    ? "Still Playing"
-                                    : Convert.ToDateTime(dbReader["LeaveTime"]).ToString();
+                                string leaveTime;
+                                if (dbReader["LeaveTime"] == DBNull.Value)
+                                {
+                                    leaveTime = "Still Playing";
+                                }
+                                else
+                                {
+                                    leaveTime = Convert.ToDateTime(dbReader["LeaveTime"]).ToString();
+                                }
 
                                 html += $"<tr><td>{playerId}</td>" +
                                         $"<td>{name}</td>" +
@@ -136,9 +168,15 @@ public static class WebServer
                             {
                                 int listedGameId = Convert.ToInt32(dbReader["GameID"]);
                                 string startTime = Convert.ToDateTime(dbReader["StartTime"]).ToString();
-                                string endTime = dbReader["EndTime"] == DBNull.Value
-                                    ? "In Progress"
-                                    : Convert.ToDateTime(dbReader["EndTime"]).ToString();
+                                string endTime;
+                                if (dbReader["EndTime"] == DBNull.Value)
+                                {
+                                    endTime = "In Progress";
+                                }
+                                else
+                                {
+                                    endTime = Convert.ToDateTime(dbReader["EndTime"]).ToString();
+                                }
                                 html += $"<tr><td><a href=\"/games?gid={listedGameId}\">{listedGameId}</a></td>" + $"<td>{startTime}</td><td>{endTime}</td></tr>\r\n";
                             }
                         }
