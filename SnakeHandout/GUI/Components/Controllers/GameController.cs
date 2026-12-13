@@ -229,6 +229,7 @@ public sealed class GameController : IAsyncDisposable
                 {
                     await active.Client.ConnectAsync(host, port, startup.Token).ConfigureAwait(false);
                     startTime = DateTime.Now;
+                    active.GameId = scoreRecorder.StartGame(startTime);
                     active.Client.NoDelay = true;
                     active.Client.SendTimeout = 2000;
                     active.Connection = new NetworkConnection(active.Client);
@@ -247,7 +248,6 @@ public sealed class GameController : IAsyncDisposable
             }
             
             active.StopToken.ThrowIfCancellationRequested();
-            active.GameId = scoreRecorder.StartGame(startTime);
             
             lock (sync)
             {
