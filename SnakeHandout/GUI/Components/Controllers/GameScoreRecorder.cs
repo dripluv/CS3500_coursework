@@ -11,7 +11,7 @@ public class GameScoreRecorder
     /// <summary>
     /// Connection string for the database.
     /// </summary>
-    private const string ConnectionString = "server=atr.eng.utah.edu;port=3306;database=u1584198;user=u1584198;password=zfxiao1234;";
+    private const string ConnectionString = "server=;port=;database=;user=;password=;";
 
     /// <summary>
     /// Creates a new game record.
