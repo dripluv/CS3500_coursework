@@ -88,10 +88,3 @@ dotnet run --project SnakeHandout/WebServer/WebServer.csproj
 
 It listens on port `80` by default. Open `http://localhost/`; that port must be available. The chat server and the Snake game server also share a default port, so run them separately or configure different ports.
 
-## Course Context and Attribution
-
-This repository contains coursework, including course-provided starter code and collaborative assignments. Contributors identified in the source include **Zhifang Xiao** and **Qiaozheng Wang**; individual files and Git history provide attribution. The Snake game server is supplied separately by the course.
-
-The applications' About pages document AI assistance used for specific features and assets. Existing source notices and attribution are preserved.
-
-These projects are shared as a record of learning and development. If you are taking the course, follow your instructor's academic integrity policy and complete your own work.
